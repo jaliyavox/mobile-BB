@@ -1,4 +1,20 @@
 import React, { useState, useEffect, useRef, ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import {
+  FaMapMarkerAlt, FaStar, FaHeart, FaRegTimesCircle, FaInfoCircle,
+  FaWalking, FaBicycle, FaBus, FaCar, FaBed, FaBolt, FaCheckCircle,
+  FaUndo, FaFilter, FaSearch, FaTimes, FaUserFriends, FaCalendarAlt,
+  FaMoneyBillWave, FaShare, FaArrowLeft, FaThLarge, FaList,
+  FaHistory, FaBookmark, FaSave, FaTrash, FaFolder, FaRobot,
+  FaChevronDown, FaChevronUp, FaEdit, FaPlus, FaEye, FaBell, FaSignOutAlt
+} from 'react-icons/fa';
+import {
+  BiBell, BiLogOut, BiSearchAlt, BiHome, BiMap, BiGroup,
+  BiGridAlt, BiListUl, BiMessageSquareDetail,
+} from 'react-icons/bi';
+import { BiCurrentLocation, BiWifi, BiWind, BiRestaurant, BiShower, BiCar, BiShield, BiDumbbell, BiLoaderCircle } from 'react-icons/bi';
+import { RiUserSharedLine } from 'react-icons/ri';
 
 
 const BACKEND_URL = (((import.meta as any).env?.VITE_API_URL as string) || 'http://localhost:5001')
@@ -101,22 +117,6 @@ function PublicListings() {
 
 
 
-import { useLocation, useNavigate } from 'react-router-dom';
-import { createPortal } from 'react-dom';
-import {
-  FaMapMarkerAlt, FaStar, FaHeart, FaRegTimesCircle, FaInfoCircle,
-  FaWalking, FaBicycle, FaBus, FaCar, FaBed, FaBolt, FaCheckCircle,
-  FaUndo, FaFilter, FaSearch, FaTimes, FaUserFriends, FaCalendarAlt,
-  FaMoneyBillWave, FaShare, FaArrowLeft, FaThLarge, FaList,
-  FaHistory, FaBookmark, FaSave, FaTrash, FaFolder, FaRobot,
-  FaChevronDown, FaChevronUp, FaEdit, FaPlus, FaEye, FaBell, FaSignOutAlt
-} from 'react-icons/fa';
-import {
-  BiBell, BiLogOut, BiSearchAlt, BiHome, BiMap, BiGroup,
-  BiGridAlt, BiListUl, BiMessageSquareDetail,
-} from 'react-icons/bi';
-import { BiCurrentLocation, BiWifi, BiWind, BiRestaurant, BiShower, BiCar, BiShield, BiDumbbell, BiLoaderCircle } from 'react-icons/bi';
-import { RiUserSharedLine } from 'react-icons/ri';
 // Mini Card for side panels
 const MiniListingCard: React.FC<{ listing: Listing; type: 'passed' | 'liked' }> = ({ listing, type }) => {
   const formatPrice = (price: number): string => {
@@ -2153,7 +2153,6 @@ const FiltersPanel: React.FC<{
             ))}
           </div>
         </div>
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <div className="md:col-span-1 lg:col-span-1">
@@ -4034,8 +4033,8 @@ function SearchPage() {
               )}
             </div>
           </>
-            </div>{/* end main content area */}
-          </div>{/* end sidebar+content flex */}
+            </div>
+          </div>
         ) : activeTab === 'map' ? (
           <MapViewPlaceholder />
         ) : (

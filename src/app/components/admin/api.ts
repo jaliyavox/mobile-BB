@@ -193,6 +193,9 @@ export const unflagReview = (id: string) =>
 export const deleteReview = (id: string) =>
   req(`${BASE}/reviews/${id}`, { method: 'DELETE' });
 
+export const toggleReviewVisibility = (id: string) =>
+  req(`${BASE}/reviews/${id}/toggle-visibility`, { method: 'PATCH' });
+
 // ================================================
 //  TYPES
 // ================================================

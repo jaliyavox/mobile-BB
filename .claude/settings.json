@@ -8,7 +8,9 @@
       "Bash(awk 'NR>=2960 && NR<=2990' \"/Users/jayvox/UNI/MERN/BM Manager/BordingBook/src/app/components/SearchPage.tsx\")",
       "Bash(awk 'NR>=3020 && NR<=3060' \"/Users/jayvox/UNI/MERN/BM Manager/BordingBook/src/app/components/SearchPage.tsx\")",
       "Bash(awk 'NR>=3130 && NR<=3165' \"/Users/jayvox/UNI/MERN/BM Manager/BordingBook/src/app/components/SearchPage.tsx\")",
-      "Bash(awk 'NR>=3165 && NR<=3200' \"/Users/jayvox/UNI/MERN/BM Manager/BordingBook/src/app/components/SearchPage.tsx\")"
+      "Bash(awk 'NR>=3165 && NR<=3200' \"/Users/jayvox/UNI/MERN/BM Manager/BordingBook/src/app/components/SearchPage.tsx\")",
+      "Bash(node --input-type=module --experimental-vm-modules /dev/null)",
+      "Bash(npx esbuild *)"
     ]
   }
 }

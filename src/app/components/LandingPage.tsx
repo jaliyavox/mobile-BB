@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { HeroSection } from './HeroSection';
 import { ListingsSection } from './ListingsSection';
+import { ReviewsSection } from './ReviewsSection';
 import { Menu, X, Home, Search, Users, Building, Settings, LogIn, LogOut, Zap, CreditCard, Users as UsersIcon, FileText, Briefcase } from 'lucide-react';
 import { BiBot, BiUser } from 'react-icons/bi';
 
@@ -985,6 +986,9 @@ export default function LandingPage() {
 
       {/* ── LISTINGS SECTION ── */}
       <ListingsSection />
+
+      {/* ── REVIEWS SECTION (public, no auth needed) ── */}
+      <ReviewsSection />
 
       {/* IMPROVED Desktop Features Section - with icons and better hover */}
       <section id="features" className="hidden md:grid w-full max-w-6xl mx-auto grid-cols-1 md:grid-cols-3 gap-8 px-4 md:px-0 mb-20 mt-16 z-10 desktop-features-grid">

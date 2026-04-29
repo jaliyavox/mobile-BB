@@ -909,6 +909,12 @@ export default function OwnerDashboard() {
   const [selectedRoomForTenants, setSelectedRoomForTenants] = useState<Room | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'houses' | 'rooms' | 'tenants' | 'payments' | 'bookings' | 'agreements' | 'notifications' | 'notices' | 'profile' | 'kyc' | 'support'>('overview');
 
+  // ── Review state ──────────────────────────────────────────────
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewSuccess, setReviewSuccess] = useState(false);
+
   // ── KYC state ─────────────────────────────────────────────────
   const [kycStatus, setKycStatus] = useState<'not_submitted' | 'pending' | 'approved' | 'rejected' | null>(null);
   const [kycRejectionReason, setKycRejectionReason] = useState('');
@@ -1044,6 +1050,22 @@ export default function OwnerDashboard() {
 
   const API = import.meta.env.VITE_API_URL || 'http://localhost:5001';
   const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('bb_access_token')}` });
+
+  // ── Review handler ─────────────────────────────────────────────
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReviewLoading(true);
+    try {
+      const res = await fetch(`${API}/api/reviews`, {
+        method: 'POST',
+        headers: { ...authHeader(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
+      });
+      const data = await res.json();
+      if (data.success) { setReviewSuccess(true); setReviewComment(''); }
+    } catch { /* silent */ }
+    setReviewLoading(false);
+  };
 
   // ── KYC handlers ───────────────────────────────────────────────
   const fetchKycStatus = async () => {
@@ -2030,6 +2052,48 @@ export default function OwnerDashboard() {
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* Leave a Review */}
+              <div className="bg-white/5 rounded-xl p-5 border border-white/10">
+                <h3 className="text-sm font-semibold text-white mb-1 flex items-center gap-2">
+                  <Star size={16} className="text-yellow-400" />
+                  Share Your Experience
+                </h3>
+                <p className="text-gray-400 text-xs mb-4">Help the community by leaving a platform review</p>
+                {reviewSuccess ? (
+                  <div className="flex items-center gap-2 text-green-400 text-sm bg-green-500/10 rounded-lg px-4 py-3">
+                    <CheckCircle size={18} />
+                    <span className="font-semibold">Review submitted! Thank you.</span>
+                  </div>
+                ) : (
+                  <form onSubmit={handleReviewSubmit} className="space-y-4">
+                    <div className="flex items-center gap-1">
+                      {[1,2,3,4,5].map(star => (
+                        <button type="button" key={star} onClick={() => setReviewRating(star)}>
+                          <Star size={26} className={`transition ${star <= reviewRating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-600'}`} />
+                        </button>
+                      ))}
+                      <span className="text-gray-400 text-sm ml-2">{reviewRating}/5</span>
+                    </div>
+                    <textarea
+                      className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 resize-none"
+                      rows={3}
+                      placeholder="Share your experience with BordingBook..."
+                      value={reviewComment}
+                      onChange={e => setReviewComment(e.target.value)}
+                      maxLength={1000}
+                    />
+                    <button
+                      type="submit"
+                      disabled={reviewLoading || !reviewComment.trim()}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-purple-500 text-white rounded-lg text-sm font-medium hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {reviewLoading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                      Submit Review
+                    </button>
+                  </form>
+                )}
               </div>
             </div>
           )}

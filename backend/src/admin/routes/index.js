@@ -47,6 +47,7 @@ router.get('/reviews/stats', reviewController.getReviewStats);
 router.get('/reviews', reviewController.getAllReviews);
 router.patch('/reviews/:id/flag', reviewController.flagReview);
 router.patch('/reviews/:id/unflag', reviewController.unflagReview);
+router.patch('/reviews/:id/toggle-visibility', reviewController.toggleVisibility);
 router.delete('/reviews/:id', reviewController.deleteReview);
 
 module.exports = router;

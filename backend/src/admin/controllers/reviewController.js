@@ -88,6 +88,21 @@ exports.deleteReview = async (req, res) => {
 };
 
 /**
+ * PATCH /api/admin/reviews/:id/toggle-visibility
+ */
+exports.toggleVisibility = async (req, res) => {
+  try {
+    const review = await Review.findById(req.params.id);
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found' });
+    review.isVisible = !review.isVisible;
+    await review.save();
+    res.json({ success: true, data: review });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to toggle visibility', error: err.message });
+  }
+};
+
+/**
  * GET /api/admin/reviews/stats
  */
 exports.getReviewStats = async (req, res) => {

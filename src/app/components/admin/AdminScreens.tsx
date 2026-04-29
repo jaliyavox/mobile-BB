@@ -1148,7 +1148,19 @@ export const FeedbackManagement = () => {
     try {
       if (review.isFlagged) await api.unflagReview(review._id);
       else await api.flagReview(review._id);
-      setReviews(prev => prev.map(r => r._id === review._id ? { ...r, isFlagged: !r.isFlagged } : r));
+      setReviews(prev => prev.map(r => r._id === review._id
+        ? { ...r, isFlagged: !r.isFlagged, isVisible: r.isFlagged }
+        : r
+      ));
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const toggleVisibility = async (review: api.Review) => {
+    try {
+      await api.toggleReviewVisibility(review._id);
+      setReviews(prev => prev.map(r => r._id === review._id ? { ...r, isVisible: !r.isVisible } : r));
     } catch (err: any) {
       setError(err.message);
     }
@@ -1249,9 +1261,14 @@ export const FeedbackManagement = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <button onClick={() => toggleVisibility(fb)}
+                      className={`p-1.5 rounded-lg transition-colors ${!fb.isVisible ? 'bg-slate-700/50 text-slate-300 hover:bg-slate-700' : 'text-slate-400 hover:bg-[rgba(129,140,248,0.1)] hover:text-cyan-400'}`}
+                      title={fb.isVisible ? 'Hide from public' : 'Show to public'}>
+                      {fb.isVisible ? <Eye size={14} /> : <EyeOff size={14} />}
+                    </button>
                     <button onClick={() => toggleFlag(fb)}
                       className={`p-1.5 rounded-lg transition-colors ${fb.isFlagged ? 'bg-red-900/30 text-red-400 hover:bg-red-900/50' : 'hover:bg-[rgba(129,140,248,0.1)] text-slate-400 hover:text-amber-400'}`}
-                      title={fb.isFlagged ? 'Unflag' : 'Flag'}>
+                      title={fb.isFlagged ? 'Unflag' : 'Flag as inappropriate'}>
                       <Flag size={14} />
                     </button>
                     <button onClick={() => removeReview(fb._id)}

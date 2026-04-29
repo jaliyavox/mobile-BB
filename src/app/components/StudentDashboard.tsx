@@ -80,13 +80,20 @@ interface Notification {
   createdAt: string;
 }
 
+interface TicketMessage {
+  _id?: string;
+  sender: 'user' | 'admin';
+  content: string;
+  createdAt: string;
+}
+
 interface Ticket {
   _id: string;
   subject: string;
   description: string;
   category: string;
   status: 'open' | 'in_progress' | 'resolved' | 'closed';
-  adminReply?: string;
+  messages: TicketMessage[];
   createdAt: string;
 }
 
@@ -191,11 +198,15 @@ export default function StudentDashboard() {
   // Support tickets
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [ticketSubject, setTicketSubject] = useState('');
-  const [ticketCategory, setTicketCategory] = useState('general');
+  const [ticketCategory, setTicketCategory] = useState('other');
   const [ticketDescription, setTicketDescription] = useState('');
   const [ticketLoading, setTicketLoading] = useState(false);
   const [ticketError, setTicketError] = useState('');
   const [ticketSuccess, setTicketSuccess] = useState(false);
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [chatMessage, setChatMessage] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   // Roommates
   const [roommateProfiles, setRoommateProfiles] = useState<RoommateProfile[]>([]);
@@ -352,11 +363,30 @@ export default function StudentDashboard() {
       const data = await res.json();
       if (data.success) {
         setTicketSuccess(true);
-        setTicketSubject(''); setTicketDescription(''); setTicketCategory('general');
+        setTicketSubject(''); setTicketDescription(''); setTicketCategory('other');
         fetchTickets();
       } else setTicketError(data.message || 'Failed to submit.');
     } catch { setTicketError('Network error.'); }
     setTicketLoading(false);
+  };
+
+  const handleSendMessage = async () => {
+    if (!chatMessage.trim() || !selectedTicketId) return;
+    setChatSending(true);
+    try {
+      const res = await fetch(`${API}/tickets/${selectedTicketId}/message`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ content: chatMessage.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setChatMessage('');
+        setTickets(prev => prev.map(t => t._id === selectedTicketId ? data.data : t));
+        setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+      }
+    } catch { /* ignore */ }
+    setChatSending(false);
   };
 
   const handleProfileSave = async (e: React.FormEvent) => {
@@ -1329,119 +1359,209 @@ export default function StudentDashboard() {
         )}
 
         {/* ===== SUPPORT ===== */}
-        {activeTab === 'support' && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-white font-bold text-xl">Support</h2>
-              <p className="text-gray-400 text-sm mt-0.5">Get help from our admin team</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* New ticket */}
-              <div className="bg-white/5 rounded-xl border border-white/10 p-6">
-                <h3 className="text-white font-semibold mb-5 flex items-center gap-2">
-                  <Send size={18} className="text-cyan-400" /> New Support Ticket
-                </h3>
-
-                {ticketSuccess ? (
-                  <div className="flex flex-col items-center py-8 text-center">
-                    <CheckCircle size={48} className="text-green-400 mb-3" />
-                    <p className="text-white font-semibold mb-1">Ticket Submitted!</p>
-                    <p className="text-gray-400 text-sm mb-4">Our team will respond as soon as possible.</p>
-                    <button onClick={() => setTicketSuccess(false)} className="text-cyan-400 hover:text-cyan-300 text-sm font-medium">
-                      Submit another
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleTicketSubmit} className="space-y-4">
-                    <div>
-                      <label className="block text-gray-400 text-xs font-medium mb-1.5">Category</label>
-                      <select
-                        value={ticketCategory}
-                        onChange={e => setTicketCategory(e.target.value)}
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-400/50 text-sm"
-                      >
-                        {['general', 'booking', 'payment', 'account', 'technical', 'other'].map(c => (
-                          <option key={c} value={c} className="bg-[#131d3a]">{c.charAt(0).toUpperCase() + c.slice(1)}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-gray-400 text-xs font-medium mb-1.5">Subject</label>
-                      <input
-                        type="text"
-                        placeholder="Brief summary of your issue"
-                        value={ticketSubject}
-                        onChange={e => setTicketSubject(e.target.value)}
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400/50 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-gray-400 text-xs font-medium mb-1.5">Description</label>
-                      <textarea
-                        placeholder="Describe your issue in detail…"
-                        value={ticketDescription}
-                        onChange={e => setTicketDescription(e.target.value)}
-                        rows={5}
-                        className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400/50 text-sm resize-none"
-                      />
-                    </div>
-                    {ticketError && (
-                      <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-sm">
-                        <AlertCircle size={16} /> {ticketError}
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={ticketLoading}
-                      className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition"
-                    >
-                      {ticketLoading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
-                      Submit Ticket
-                    </button>
-                  </form>
-                )}
-              </div>
-
-              {/* Ticket history */}
+        {activeTab === 'support' && (() => {
+          const selectedTicket = tickets.find(t => t._id === selectedTicketId) ?? null;
+          return (
+            <div className="space-y-6">
               <div>
-                <h3 className="text-white font-semibold mb-4 flex items-center gap-2">
-                  <Clock size={18} className="text-gray-400" /> Ticket History
-                </h3>
-                {tickets.length === 0 ? (
-                  <div className="bg-white/5 rounded-xl border border-white/10 p-8 text-center">
-                    <LifeBuoy size={32} className="text-gray-600 mx-auto mb-2" />
-                    <p className="text-gray-500 text-sm">No tickets submitted yet</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {tickets.map(t => (
-                      <div key={t._id} className="bg-white/5 rounded-xl border border-white/10 p-4">
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <p className="text-white font-medium text-sm">{t.subject}</p>
-                          <StatusBadge status={t.status} />
-                        </div>
-                        <p className="text-gray-400 text-xs mb-2">{t.description.slice(0, 100)}{t.description.length > 100 ? '…' : ''}</p>
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-600 text-xs flex items-center gap-1"><Clock size={11} /> {new Date(t.createdAt).toLocaleDateString()}</span>
-                          <span className="text-gray-500 text-xs bg-white/5 px-2 py-0.5 rounded-lg">{t.category}</span>
-                        </div>
-                        {t.adminReply && (
-                          <div className="mt-3 pt-3 border-t border-white/10 bg-cyan-500/5 rounded-lg p-3">
-                            <p className="text-cyan-400 text-xs font-semibold mb-1 flex items-center gap-1">
-                              <UserCheck size={12} /> Admin Reply
-                            </p>
-                            <p className="text-gray-300 text-sm">{t.adminReply}</p>
-                          </div>
-                        )}
+                <h2 className="text-white font-bold text-xl">Support</h2>
+                <p className="text-gray-400 text-sm mt-0.5">Get help from our admin team</p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* New ticket form */}
+                <div className="bg-white/5 rounded-xl border border-white/10 p-6">
+                  <h3 className="text-white font-semibold mb-5 flex items-center gap-2">
+                    <Send size={18} className="text-cyan-400" /> New Support Ticket
+                  </h3>
+
+                  {ticketSuccess ? (
+                    <div className="flex flex-col items-center py-8 text-center">
+                      <CheckCircle size={48} className="text-green-400 mb-3" />
+                      <p className="text-white font-semibold mb-1">Ticket Submitted!</p>
+                      <p className="text-gray-400 text-sm mb-4">Our team will respond as soon as possible.</p>
+                      <button onClick={() => setTicketSuccess(false)} className="text-cyan-400 hover:text-cyan-300 text-sm font-medium">
+                        Submit another
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleTicketSubmit} className="space-y-4">
+                      <div>
+                        <label className="block text-gray-400 text-xs font-medium mb-1.5">Category</label>
+                        <select
+                          value={ticketCategory}
+                          onChange={e => setTicketCategory(e.target.value)}
+                          className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-400/50 text-sm"
+                        >
+                          {['booking', 'payment', 'account', 'listing', 'other'].map(c => (
+                            <option key={c} value={c} className="bg-[#131d3a]">{c.charAt(0).toUpperCase() + c.slice(1)}</option>
+                          ))}
+                        </select>
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <div>
+                        <label className="block text-gray-400 text-xs font-medium mb-1.5">Subject</label>
+                        <input
+                          type="text"
+                          placeholder="Brief summary of your issue"
+                          value={ticketSubject}
+                          onChange={e => setTicketSubject(e.target.value)}
+                          className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400/50 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-400 text-xs font-medium mb-1.5">Description</label>
+                        <textarea
+                          placeholder="Describe your issue in detail…"
+                          value={ticketDescription}
+                          onChange={e => setTicketDescription(e.target.value)}
+                          rows={5}
+                          className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-cyan-400/50 text-sm resize-none"
+                        />
+                      </div>
+                      {ticketError && (
+                        <div className="flex items-center gap-2 text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-sm">
+                          <AlertCircle size={16} /> {ticketError}
+                        </div>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={ticketLoading}
+                        className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 disabled:opacity-50 text-white font-semibold py-3 rounded-xl transition"
+                      >
+                        {ticketLoading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                        Submit Ticket
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                {/* Ticket list / Chat panel */}
+                <div className="bg-white/5 rounded-xl border border-white/10 flex flex-col" style={{ minHeight: 420 }}>
+                  {selectedTicket ? (
+                    <>
+                      {/* Chat header */}
+                      <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10 flex-shrink-0">
+                        <button
+                          onClick={() => setSelectedTicketId(null)}
+                          className="text-gray-400 hover:text-white transition p-1 rounded-lg hover:bg-white/10"
+                          title="Back to list"
+                        >
+                          <X size={15} />
+                        </button>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white font-semibold text-sm truncate">{selectedTicket.subject}</p>
+                          <p className="text-gray-500 text-xs capitalize">{selectedTicket.category}</p>
+                        </div>
+                        <StatusBadge status={selectedTicket.status} />
+                      </div>
+
+                      {/* Messages */}
+                      <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ maxHeight: 320 }}>
+                        {/* Original description as opening message */}
+                        <div className="flex justify-end">
+                          <div className="max-w-[80%] bg-cyan-500/15 border border-cyan-500/20 rounded-2xl rounded-tr-sm px-4 py-2.5">
+                            <p className="text-white text-sm leading-relaxed">{selectedTicket.description}</p>
+                            <p className="text-gray-500 text-[10px] mt-1 text-right">{new Date(selectedTicket.createdAt).toLocaleString()}</p>
+                          </div>
+                        </div>
+
+                        {selectedTicket.messages.map((msg, i) => (
+                          <div key={msg._id ?? i} className={`flex items-end gap-2 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            {msg.sender === 'admin' && (
+                              <div className="w-6 h-6 rounded-full bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300 text-[9px] font-bold flex-shrink-0 mb-1">
+                                A
+                              </div>
+                            )}
+                            <div className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
+                              msg.sender === 'user'
+                                ? 'bg-cyan-500/15 border border-cyan-500/20 rounded-tr-sm'
+                                : 'bg-purple-500/10 border border-purple-500/20 rounded-tl-sm'
+                            }`}>
+                              <p className={`text-sm leading-relaxed ${msg.sender === 'admin' ? 'text-purple-100' : 'text-white'}`}>{msg.content}</p>
+                              <p className="text-gray-500 text-[10px] mt-1">{new Date(msg.createdAt).toLocaleString()}</p>
+                            </div>
+                          </div>
+                        ))}
+                        <div ref={chatEndRef} />
+                      </div>
+
+                      {/* Reply input */}
+                      {selectedTicket.status !== 'resolved' && selectedTicket.status !== 'closed' ? (
+                        <div className="px-4 py-3 border-t border-white/10 flex gap-2 flex-shrink-0">
+                          <input
+                            type="text"
+                            value={chatMessage}
+                            onChange={e => setChatMessage(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+                            placeholder="Type a message…"
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/40"
+                          />
+                          <button
+                            onClick={handleSendMessage}
+                            disabled={chatSending || !chatMessage.trim()}
+                            className="px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {chatSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="px-4 py-3 border-t border-white/10 text-center text-gray-500 text-xs capitalize flex-shrink-0">
+                          This ticket is {selectedTicket.status}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="px-4 py-3 border-b border-white/10 flex-shrink-0">
+                        <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+                          <Clock size={15} className="text-gray-400" /> Your Tickets
+                        </h3>
+                      </div>
+                      {tickets.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                          <LifeBuoy size={32} className="text-gray-600 mb-2" />
+                          <p className="text-gray-500 text-sm">No tickets submitted yet</p>
+                        </div>
+                      ) : (
+                        <div className="flex-1 overflow-y-auto divide-y divide-white/5">
+                          {tickets.map(t => {
+                            const hasNewAdminMsg = t.messages.some(m => m.sender === 'admin');
+                            return (
+                              <button
+                                key={t._id}
+                                onClick={() => {
+                                  setSelectedTicketId(t._id);
+                                  setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+                                }}
+                                className="w-full text-left px-4 py-3.5 hover:bg-white/5 transition group"
+                              >
+                                <div className="flex items-start justify-between gap-2 mb-1">
+                                  <p className="text-white font-medium text-sm truncate group-hover:text-cyan-300 transition">{t.subject}</p>
+                                  <StatusBadge status={t.status} />
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="text-gray-500 text-xs flex items-center gap-1">
+                                    <Clock size={10} /> {new Date(t.createdAt).toLocaleDateString()}
+                                  </span>
+                                  <span className="text-gray-500 text-xs bg-white/5 px-2 py-0.5 rounded capitalize">{t.category}</span>
+                                </div>
+                                {hasNewAdminMsg && (
+                                  <p className="text-cyan-400 text-xs mt-1 flex items-center gap-1">
+                                    <UserCheck size={10} /> Admin replied · {t.messages.length} message{t.messages.length !== 1 ? 's' : ''}
+                                  </p>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
       </main>
     </div>
