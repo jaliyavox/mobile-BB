@@ -10,13 +10,13 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [isLoggedIn, setIsLoggedIn] = React.useState(() => !!localStorage.getItem('bb_access_token'));
   const activePath = location.pathname;
 
   // Close mobile menu when clicking a link
   const handleMobileLinkClick = () => {
     setMobileNavOpen(false);
   };
-
 
   // Handle Sign In click
   const handleSignIn = () => {
@@ -28,6 +28,15 @@ export default function LandingPage() {
   const handleSignUp = () => {
     setMobileNavOpen(false);
     navigate('/signup');
+  };
+
+  // Handle Sign Out
+  const handleSignOut = () => {
+    localStorage.removeItem('bb_access_token');
+    localStorage.removeItem('bb_current_user');
+    setIsLoggedIn(false);
+    setMobileNavOpen(false);
+    navigate('/');
   };
 
   // Handle Settings click
@@ -856,20 +865,33 @@ export default function LandingPage() {
 
           {/* Right: Auth + Profile + Hamburger */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/signin')}
-              className="hidden md:flex items-center px-4 py-1.5 rounded-full text-white/75 hover:text-white font-medium text-sm border border-white/10 hover:border-white/25 bg-white/5 hover:bg-white/10 transition-all duration-200"
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/signup')}
-              className="hidden md:flex items-center px-4 py-1.5 rounded-full text-white font-semibold text-sm bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 shadow-md shadow-indigo-500/25 transition-all duration-200 hover:scale-105"
-            >
-              Sign Up
-            </button>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="hidden md:flex items-center gap-1.5 px-4 py-1.5 rounded-full text-white/75 hover:text-white font-medium text-sm border border-white/10 hover:border-red-400/40 bg-white/5 hover:bg-red-500/10 transition-all duration-200"
+              >
+                <LogOut size={14} />
+                Sign Out
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate('/signin')}
+                  className="hidden md:flex items-center px-4 py-1.5 rounded-full text-white/75 hover:text-white font-medium text-sm border border-white/10 hover:border-white/25 bg-white/5 hover:bg-white/10 transition-all duration-200"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/signup')}
+                  className="hidden md:flex items-center px-4 py-1.5 rounded-full text-white font-semibold text-sm bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 shadow-md shadow-indigo-500/25 transition-all duration-200 hover:scale-105"
+                >
+                  Sign Up
+                </button>
+              </>
+            )}
             {/* Hamburger - Mobile Only */}
             <button
               className="hamburger-btn flex md:hidden"
@@ -953,23 +975,35 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Auth Section - Working Sign In & Sign Up buttons */}
+            {/* Auth Section */}
             <div className="mobile-menu-auth">
               <div className="mobile-menu-auth-title">ACCOUNT</div>
               <div className="mobile-menu-auth-buttons">
-                <button 
-                  className="mobile-menu-auth-button signin"
-                  onClick={handleSignIn}
-                >
-                  <LogIn size={22} />
-                  Sign In
-                </button>
-                <button 
-                  className="mobile-menu-auth-button signup"
-                  onClick={handleSignUp}
-                >
-                  Sign Up
-                </button>
+                {isLoggedIn ? (
+                  <button
+                    className="mobile-menu-auth-button signin"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut size={22} />
+                    Sign Out
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      className="mobile-menu-auth-button signin"
+                      onClick={handleSignIn}
+                    >
+                      <LogIn size={22} />
+                      Sign In
+                    </button>
+                    <button
+                      className="mobile-menu-auth-button signup"
+                      onClick={handleSignUp}
+                    >
+                      Sign Up
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 

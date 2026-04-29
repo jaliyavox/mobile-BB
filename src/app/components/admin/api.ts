@@ -119,6 +119,9 @@ export const getUsers = (params: { role?: string; search?: string; page?: number
   );
 };
 
+export const deleteUser = (id: string) =>
+  req(`${BASE}/users/${id}`, { method: 'DELETE' });
+
 export const banUser = (id: string) =>
   req(`${BASE}/users/${id}/ban`, { method: 'PATCH' });
 

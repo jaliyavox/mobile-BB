@@ -425,15 +425,19 @@ exports.getMe = async (req, res) => {
 exports.updateProfile = async (req, res) => {
   try {
     const allowedFields = [
-      'fullName', 'mobileNumber', 'age', 'bio', 'profilePicture', 'profilePictures',
+      'fullName', 'mobileNumber', 'bio', 'profilePicture', 'profilePictures',
       'minBudget', 'maxBudget', 'distance', 'selectedLocation', 'gender',
       'academicYear', 'roommatePreference', 'roomType', 'lifestylePrefs',
       'firstName', 'lastName', 'phoneNumber', 'address', 'occupation',
+      'studentId', 'nic', 'birthday',
     ];
     const updates = {};
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     }
+    // Keep mobileNumber and phoneNumber in sync
+    if (updates.phoneNumber !== undefined) updates.mobileNumber = updates.phoneNumber;
+    if (updates.mobileNumber !== undefined) updates.phoneNumber = updates.mobileNumber;
     // Use the correct user ID property from the JWT payload
     const userId = req.user.id || req.user.userId || req.user._id;
     const user = await User.findByIdAndUpdate(userId, updates, { new: true, runValidators: true });

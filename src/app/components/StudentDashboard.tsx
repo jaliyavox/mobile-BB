@@ -32,10 +32,10 @@ interface UserProfile {
   lastName?: string;
   phoneNumber?: string;
   mobileNumber?: string;
+  gender?: string;
   studentId?: string;
   nic?: string;
   birthday?: string;
-  age?: string | number;
   academicYear?: string;
   bio?: string;
   profilePicture?: string;
@@ -239,7 +239,10 @@ export default function StudentDashboard() {
       const data = await res.json();
       if (data.success && data.user) {
         setUser(data.user);
-        setProfileEdit(data.user);
+        setProfileEdit({
+          ...data.user,
+          phoneNumber: data.user.phoneNumber || data.user.mobileNumber || '',
+        });
       }
     } catch { /* ignore */ }
     setLoadingUser(false);
@@ -399,7 +402,8 @@ export default function StudentDashboard() {
         lastName: profileEdit.lastName,
         phoneNumber: profileEdit.phoneNumber,
         mobileNumber: profileEdit.phoneNumber,
-        age: profileEdit.age ? Number(profileEdit.age) : undefined,
+        gender: profileEdit.gender,
+        birthday: profileEdit.birthday,
         studentId: profileEdit.studentId,
         nic: profileEdit.nic,
         academicYear: profileEdit.academicYear,
@@ -1235,10 +1239,10 @@ export default function StudentDashboard() {
                   { label: 'First Name', key: 'firstName', type: 'text' },
                   { label: 'Last Name', key: 'lastName', type: 'text' },
                   { label: 'Phone Number', key: 'phoneNumber', type: 'tel' },
-                  { label: 'Age', key: 'age', type: 'number' },
+                  { label: 'Date of Birth', key: 'birthday', type: 'date' },
                   { label: 'Student ID', key: 'studentId', type: 'text' },
                   { label: 'NIC Number', key: 'nic', type: 'text' },
-                ] .map(({ label, key, type }) => (
+                ].map(({ label, key, type }) => (
                   <div key={key}>
                     <label className="block text-gray-400 text-xs font-medium mb-1.5">{label}</label>
                     <input
@@ -1250,6 +1254,20 @@ export default function StudentDashboard() {
                     />
                   </div>
                 ))}
+
+                <div>
+                  <label className="block text-gray-400 text-xs font-medium mb-1.5">Gender</label>
+                  <select
+                    value={profileEdit.gender || ''}
+                    onChange={e => setProfileEdit(prev => ({ ...prev, gender: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-400/50 text-sm"
+                  >
+                    <option value="" className="bg-[#131d3a]">Select</option>
+                    {['Male', 'Female', 'Other'].map(g => (
+                      <option key={g} value={g} className="bg-[#131d3a]">{g}</option>
+                    ))}
+                  </select>
+                </div>
 
                 <div>
                   <label className="block text-gray-400 text-xs font-medium mb-1.5">Academic Year</label>
