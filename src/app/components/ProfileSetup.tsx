@@ -15,7 +15,7 @@ import { MdDashboard, MdSettings, MdHelp, MdDragHandle, MdMyLocation, MdOutlineL
 import { BiCurrentLocation } from 'react-icons/bi';
 import './ProfileSetupAnimations.css';
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5001';
+const API_BASE_URL = ((import.meta as any).env?.VITE_API_URL || 'http://localhost:5001').replace(/\/api\/?$/, '').replace(/\/$/, '');
 
 const academicYears = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 const genders = ['Male', 'Female', 'Other'];
@@ -51,11 +51,10 @@ const lifestyleOptions: LifestyleOption[] = [
 
 // Step configuration with icons and colors
 const steps = [
-  { id: 1, icon: FaCamera, title: 'Photo', color: 'from-cyan-400 to-cyan-500', path: '/profile/photo' },
-  { id: 2, icon: FaRegCommentDots, title: 'Bio', color: 'from-purple-400 to-purple-500', path: '/profile/bio' },
-  { id: 3, icon: FaMoneyBillWave, title: 'Budget', color: 'from-indigo-400 to-indigo-500', path: '/profile/budget' },
-  { id: 4, icon: FaUser, title: 'Details', color: 'from-pink-400 to-pink-500', path: '/profile/details' },
-  { id: 5, icon: FaHome, title: 'Roommate', color: 'from-orange-400 to-orange-500', path: '/profile/roommate' },
+  { id: 1, icon: FaCamera,          title: 'Photo',    color: 'from-cyan-400 to-cyan-500',   path: '/profile/photo' },
+  { id: 2, icon: FaRegCommentDots,  title: 'Bio',      color: 'from-purple-400 to-purple-500', path: '/profile/bio' },
+  { id: 3, icon: FaMoneyBillWave,   title: 'Budget',   color: 'from-indigo-400 to-indigo-500', path: '/profile/budget' },
+  { id: 4, icon: FaHome,            title: 'Roommate', color: 'from-orange-400 to-orange-500', path: '/profile/roommate' },
 ];
 
 // Location data for popular areas around SLIIT
@@ -747,14 +746,10 @@ function ProfileSetup() {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoError, setPhotoError] = useState('');
   const [bio, setBio] = useState('');
-  const [fullName, setFullName] = useState('');
   const [minBudget, setMinBudget] = useState(15000);
   const [maxBudget, setMaxBudget] = useState(50000);
   const [distance, setDistance] = useState(3);
   const [selectedLocation, setSelectedLocation] = useState('');
-  const [gender, setGender] = useState('');
-  const [age, setAge] = useState('');
-  const [year, setYear] = useState('');
   const [roommate, setRoommate] = useState('');
   const [roomType, setRoomType] = useState<string>('');
   const [lifestylePrefs, setLifestylePrefs] = useState<string[]>([]);
@@ -765,42 +760,14 @@ function ProfileSetup() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showSkipOption, setShowSkipOption] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const totalSteps = 5;
+  const totalSteps = 4;
 
-  const isOnboardingComplete = Boolean(
-    photo && 
-    bio && 
-    minBudget && 
-    maxBudget && 
-    distance && 
-    gender && 
-    Number(age) > 0 &&
-    year && 
-    roommate
-  );
+  const isOnboardingComplete = Boolean(photo && bio && minBudget && maxBudget && distance && roommate);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location]);
 
-  useEffect(() => {
-    try {
-      const currentRaw = localStorage.getItem('bb_current_user');
-      if (!currentRaw) return;
-      const currentUser = JSON.parse(currentRaw);
-      if (typeof currentUser?.fullName === 'string') {
-        setFullName(currentUser.fullName);
-      }
-      if (currentUser?.age !== undefined && currentUser?.age !== null) {
-        const parsedAge = Number(currentUser.age);
-        if (Number.isFinite(parsedAge) && parsedAge > 0) {
-          setAge(String(parsedAge));
-        }
-      }
-    } catch {
-      // Ignore parse errors for local cache
-    }
-  }, []);
 
   useEffect(() => {
     if (step === 1) {
@@ -871,18 +838,10 @@ function ProfileSetup() {
 
   const validateStep = () => {
     switch (step) {
-      case 1:
-        return true;
-      case 2:
-        return bio.trim().length > 0;
-      case 3:
-        return Boolean(minBudget && maxBudget && distance);
-      case 4:
-        return Boolean(gender && year && Number(age) >= 16 && Number(age) <= 60);
-      case 5:
-        return Boolean(roommate);
-      default:
-        return true;
+      case 2: return bio.trim().length > 0;
+      case 3: return Boolean(minBudget && maxBudget && distance);
+      case 4: return Boolean(roommate);
+      default: return true;
     }
   };
 
@@ -910,16 +869,12 @@ function ProfileSetup() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          fullName: fullName.trim(),
           profilePicture: photo || '',
           bio: bio.trim(),
           minBudget,
           maxBudget,
           distance,
           selectedLocation: selectedLocation || '',
-          gender,
-          age: Number(age) || 0,
-          academicYear: year,
           roommatePreference: roommate,
           roomType,
           lifestylePrefs,
@@ -1281,72 +1236,6 @@ function ProfileSetup() {
                   )}
 
                   {step === 4 && (
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-sm font-medium text-cyan-200 mb-1">
-                          <FaUser className="inline mr-1 text-cyan-400 text-sm" />
-                          Full Name
-                        </label>
-                        <input
-                          type="text"
-                          className="w-full rounded-lg border border-cyan-500/30 bg-[#0a1124] text-cyan-100 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                          value={fullName}
-                          onChange={e => setFullName(e.target.value)}
-                          placeholder="Enter your full name"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-cyan-200 mb-1">
-                          <FaUser className="inline mr-1 text-pink-400 text-sm" />
-                          Gender
-                        </label>
-                        <select
-                          className="w-full rounded-lg border border-cyan-500/30 bg-[#0a1124] text-cyan-100 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                          value={gender}
-                          onChange={e => setGender(e.target.value)}
-                          required
-                        >
-                          <option value="" disabled>Select gender</option>
-                          {genders.map(g => (
-                            <option key={g} value={g}>{g}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-cyan-200 mb-1">
-                          <FaUser className="inline mr-1 text-orange-400 text-sm" />
-                          Age
-                        </label>
-                        <input
-                          type="number"
-                          min={16}
-                          max={60}
-                          className="w-full rounded-lg border border-cyan-500/30 bg-[#0a1124] text-cyan-100 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                          value={age}
-                          onChange={e => setAge(e.target.value)}
-                          placeholder="Enter your age"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-cyan-200 mb-1">
-                          <FaGraduationCap className="inline mr-1 text-indigo-400 text-sm" />
-                          Academic Year
-                        </label>
-                        <select
-                          className="w-full rounded-lg border border-cyan-500/30 bg-[#0a1124] text-cyan-100 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                          value={year}
-                          onChange={e => setYear(e.target.value)}
-                          required
-                        >
-                          <option value="" disabled>Select year</option>
-                          {academicYears.map(y => <option key={y} value={y}>{y}</option>)}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 5 && (
                     <div className="space-y-6">
                       <label className="block text-sm font-medium text-cyan-200 mb-1">Roommate Preferences</label>
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-2">

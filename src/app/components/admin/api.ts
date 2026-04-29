@@ -170,6 +170,9 @@ export const replyToTicket = (id: string, content: string) =>
     body: JSON.stringify({ content }),
   });
 
+export const deleteTicket = (id: string) =>
+  req<{ success: boolean }>(`${BASE}/tickets/${id}`, { method: 'DELETE' });
+
 // ──────────────────────────────────────────────
 //  REVIEWS
 // ──────────────────────────────────────────────

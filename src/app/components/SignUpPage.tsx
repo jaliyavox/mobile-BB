@@ -1,865 +1,767 @@
 import React, { useState, useEffect } from 'react';
 import { authApi, AuthApiError } from '../api/authApi';
 import { useNavigate } from 'react-router-dom';
-import { 
-  UserCheck, ArrowLeft, Eye, EyeOff, AlertCircle, Loader2, 
-  Shield, Mail, Lock, CheckCircle, XCircle, FileText, 
-  Building, Phone, User, Home, Briefcase, Sparkles,
-  ChevronRight, Zap, Award, Clock
+import {
+  Lock, Mail, ShieldCheck, UserCheck, ArrowLeft, Eye, EyeOff,
+  AlertCircle, Loader2, FileText, Shield,
+  Sparkles, Home, User, Building, Phone, Calendar, GraduationCap,
+  CreditCard, Briefcase
 } from 'lucide-react';
-
-// Professional online image for right panel
-const ProfessionalVisual = () => {
-  const [mounted, setMounted] = useState(false);
-  
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      <div className="relative w-[90%] h-[80%] max-w-[420px] max-h-[520px]">
-        {/* Animated gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/20 via-purple-400/20 to-indigo-400/20 rounded-3xl blur-3xl animate-pulse" />
-        
-        {/* Main image card */}
-        <div className={`relative w-full h-full rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-1000 ${
-          mounted ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
-        }`}>
-          {/* Professional student housing image */}
-          <img 
-            src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
-            alt="Modern student housing with comfortable living space"
-            className="w-full h-full object-cover"
-          />
-          
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent" />
-          
-          {/* Decorative elements */}
-          <div className="absolute inset-0">
-            {[...Array(10)].map((_, i) => (
-              <div
-                key={i}
-                className="absolute w-1 h-1 bg-white/40 rounded-full animate-float"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 5}s`,
-                  animationDuration: `${3 + Math.random() * 4}s`
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Bottom overlay text */}
-          <div className="absolute bottom-6 left-6 right-6 text-white">
-            <h3 className="text-xl font-bold mb-1">Find Your Perfect Roommate</h3>
-            <p className="text-sm text-white/80">Join thousands of students already connected</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export default function SignUpPage() {
   const [role, setRole] = useState<'student' | 'owner'>('student');
-  const [currentStep, setCurrentStep] = useState(1);
-  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 0);
-  
-  // Common fields
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  
-  // Owner-specific fields
-  const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  
+  // Shared fields (both roles)
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  // Student-only fields
+  const [birthday, setBirthday] = useState('');
+  const [academicYear, setAcademicYear] = useState('');
+  // Owner-only fields
+  const [nic, setNic] = useState('');
+  const [occupation, setOccupation] = useState('');
+  // Shared
+  const [gender, setGender] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [touchedFields, setTouchedFields] = useState({
-    email: false,
-    password: false,
-    confirm: false,
-    fullName: false,
-    phoneNumber: false
+    email: false, password: false, confirm: false,
+    firstName: false, lastName: false, mobileNumber: false,
+    gender: false,
+    birthday: false, academicYear: false,
+    nic: false, occupation: false,
   });
-  
+
   const navigate = useNavigate();
 
-  // Handle window resize for responsive adjustments
-  useEffect(() => {
-    const handleResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Password strength checker
-  const checkPasswordStrength = (password: string) => {
-    const checks = {
-      length: password.length >= 8,
-      number: /\d/.test(password),
-      symbol: /[!@#$%^&*(),.?":{}|<>]/.test(password),
-      uppercase: /[A-Z]/.test(password)
+  const checkPasswordStrength = (pw: string) => {
+    const score = [pw.length >= 8, /\d/.test(pw), /[!@#$%^&*(),.?":{}|<>]/.test(pw), /[A-Z]/.test(pw)].filter(Boolean).length;
+    return {
+      score,
+      strength: score === 4 ? 'Strong' : score >= 2 ? 'Medium' : 'Weak',
+      color: score === 4 ? '#4ade80' : score >= 2 ? '#facc15' : '#f87171',
+      checks: {
+        length: pw.length >= 8,
+        number: /\d/.test(pw),
+        symbol: /[!@#$%^&*(),.?":{}|<>]/.test(pw),
+        uppercase: /[A-Z]/.test(pw),
+      },
     };
-    
-    const score = Object.values(checks).filter(Boolean).length;
-    const strength = score === 4 ? 'Strong' : score >= 2 ? 'Medium' : 'Weak';
-    const strengthColor = score === 4 ? 'bg-green-500' : score >= 2 ? 'bg-yellow-500' : 'bg-red-500';
-    
-    return { checks, strength, score, strengthColor };
   };
 
-  const validateEmail = (email: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email) return 'Email is required';
-    if (!emailRegex.test(email)) return 'Invalid email format';
-    
+  const validateEmail = (v: string) => {
+    if (!v) return 'Email is required';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Invalid email format';
+    if (role === 'student' && !v.endsWith('@sliit.lk') && !v.endsWith('@my.sliit.lk')) return 'Use @sliit.lk or @my.sliit.lk';
+    if (role === 'owner' && (v.endsWith('@sliit.lk') || v.endsWith('@my.sliit.lk'))) return 'Use business/personal email';
+    return '';
+  };
+  const validatePassword = (v: string) => {
+    if (!v) return 'Password is required';
     if (role === 'student') {
-      if (!email.endsWith('@sliit.lk') && !email.endsWith('@my.sliit.lk')) {
-        return 'Use @sliit.lk or @my.sliit.lk';
-      }
+      if (v.length < 8) return 'Minimum 8 characters';
+      if (!/\d/.test(v)) return 'Include a number';
+      if (!/[!@#$%^&*(),.?":{}|<>]/.test(v)) return 'Include a symbol';
+      if (!/[A-Z]/.test(v)) return 'Include uppercase letter';
     } else {
-      if (email.endsWith('@sliit.lk') || email.endsWith('@my.sliit.lk')) {
-        return 'Use business/personal email';
-      }
+      if (v.length < 6) return 'Minimum 6 characters';
     }
     return '';
   };
-
-  const validatePassword = (password: string) => {
-    if (!password) return 'Password is required';
-    
-    if (role === 'student') {
-      if (password.length < 8) return 'Minimum 8 characters';
-      if (!/\d/.test(password)) return 'Include a number';
-      if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) return 'Include a symbol';
-      if (!/[A-Z]/.test(password)) return 'Include uppercase letter';
-    } else {
-      if (password.length < 6) return 'Minimum 6 characters';
-    }
+  const validateConfirm = (v: string) => {
+    if (!v) return 'Please confirm';
+    if (v !== password) return 'Passwords do not match';
     return '';
   };
-
-  const validateConfirm = (confirm: string) => {
-    if (!confirm) return 'Please confirm';
-    if (confirm !== password) return 'Passwords do not match';
+  const validateFirstName  = (v: string) => (!v ? 'Required' : v.length < 2 ? 'Too short' : !/^[a-zA-Z\s'-]+$/.test(v) ? 'Letters only' : '');
+  const validateLastName   = (v: string) => (!v ? 'Required' : v.length < 2 ? 'Too short' : !/^[a-zA-Z\s'-]+$/.test(v) ? 'Letters only' : '');
+  const validateMobile     = (v: string) => (!v ? 'Required' : !/^[0-9+\-\s()]{10,15}$/.test(v) ? 'Invalid format' : '');
+  const validateBirthday   = (v: string) => {
+    if (!v) return 'Required';
+    const age = (Date.now() - new Date(v).getTime()) / (365.25 * 24 * 3600 * 1000);
+    if (age < 16) return 'Must be 16+';
+    if (age > 60) return 'Invalid date';
     return '';
   };
+  const validateAcademicYear = (v: string) => (!v ? 'Required' : '');
+  const validateNic        = (v: string) => (!v ? 'NIC is required' : !/^([0-9]{9}[vVxX]|[0-9]{12})$/.test(v.replace(/\s/g,'')) ? 'Invalid NIC format' : '');
+  const validateOccupation = (v: string) => (!v ? 'Required' : v.length < 2 ? 'Too short' : '');
+  const validateGender     = (v: string) => (!v ? 'Required' : '');
 
-  const validateFullName = (name: string) => {
-    if (!name) return 'Full name is required';
-    if (name.length < 2) return 'Name too short';
-    return '';
-  };
-
-  const validatePhoneNumber = (phone: string) => {
-    if (!phone) return 'Phone is required';
-    const phoneRegex = /^[0-9+\-\s()]{10,15}$/;
-    if (!phoneRegex.test(phone)) return 'Invalid format';
-    return '';
-  };
-
-  const emailError = touchedFields.email ? validateEmail(email) : '';
-  const passwordError = touchedFields.password ? validatePassword(password) : '';
-  const confirmError = touchedFields.confirm ? validateConfirm(confirm) : '';
-  const fullNameError = role === 'owner' && touchedFields.fullName ? validateFullName(fullName) : '';
-  const phoneNumberError = role === 'owner' && touchedFields.phoneNumber ? validatePhoneNumber(phoneNumber) : '';
-  
-  const passwordStrength = password && role === 'student' ? checkPasswordStrength(password) : null;
-
-  // Update current step based on form completion
-  useEffect(() => {
-    if (role === 'student') {
-      if (email && password && confirm) setCurrentStep(2);
-      else setCurrentStep(1);
-    } else {
-      if (fullName && phoneNumber && email && password && confirm) setCurrentStep(2);
-      else setCurrentStep(1);
-    }
-  }, [role, email, password, confirm, fullName, phoneNumber]);
+  const emailError        = touchedFields.email        ? validateEmail(email)           : '';
+  const passwordError     = touchedFields.password     ? validatePassword(password)     : '';
+  const confirmError      = touchedFields.confirm      ? validateConfirm(confirm)       : '';
+  const firstNameError    = touchedFields.firstName    ? validateFirstName(firstName)   : '';
+  const lastNameError     = touchedFields.lastName     ? validateLastName(lastName)     : '';
+  const mobileError       = touchedFields.mobileNumber ? validateMobile(mobileNumber)   : '';
+  const birthdayError     = role === 'student' && touchedFields.birthday    ? validateBirthday(birthday)     : '';
+  const academicYearError = role === 'student' && touchedFields.academicYear ? validateAcademicYear(academicYear) : '';
+  const nicError          = role === 'owner'   && touchedFields.nic         ? validateNic(nic)               : '';
+  const occupationError   = role === 'owner'   && touchedFields.occupation  ? validateOccupation(occupation) : '';
+  const genderError       = touchedFields.gender ? validateGender(gender) : '';
+  const pwStrength        = password && role === 'student' ? checkPasswordStrength(password) : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    setTouchedFields({ 
-      email: true, 
-      password: true, 
-      confirm: true,
-      fullName: role === 'owner',
-      phoneNumber: role === 'owner'
+    setTouchedFields({
+      email: true, password: true, confirm: true,
+      firstName: true, lastName: true, mobileNumber: true,
+      gender: true,
+      birthday: role === 'student', academicYear: role === 'student',
+      nic: role === 'owner', occupation: role === 'owner',
     });
-    
-    const emailValidation = validateEmail(email);
-    const passwordValidation = validatePassword(password);
-    const confirmValidation = validateConfirm(confirm);
-    const fullNameValidation = role === 'owner' ? validateFullName(fullName) : '';
-    const phoneNumberValidation = role === 'owner' ? validatePhoneNumber(phoneNumber) : '';
-    
-    if (emailValidation || passwordValidation || confirmValidation || fullNameValidation || phoneNumberValidation) {
+    const hasCommonError  = validateFirstName(firstName) || validateLastName(lastName) || validateMobile(mobileNumber) || validateGender(gender);
+    const hasStudentError = role === 'student' && (validateBirthday(birthday) || validateAcademicYear(academicYear));
+    const hasOwnerError   = role === 'owner'   && (validateNic(nic) || validateOccupation(occupation));
+    if (validateEmail(email) || validatePassword(password) || validateConfirm(confirm) ||
+        hasCommonError || hasStudentError || hasOwnerError) {
       setError('Please fix the errors below');
       return;
     }
-
-    setError('');
-    setSuccess('');
-    setIsLoading(true);
-
+    setError(''); setSuccess(''); setIsLoading(true);
     try {
-
-      const signUpResult = await authApi.signUp({
-
-        email,
-        password,
-        role,
-        fullName: role === 'owner' ? fullName : undefined,
-        phoneNumber: role === 'owner' ? phoneNumber : undefined,
+      const result = await authApi.signUp({
+        email, password, role,
+        firstName, lastName, mobileNumber, gender,
+        birthday: role === 'student' ? birthday : undefined,
+        academicYear: role === 'student' ? parseInt(academicYear) : undefined,
+        nic: role === 'owner' ? nic : undefined,
+        occupation: role === 'owner' ? occupation : undefined,
       });
-
       setSuccess('Account created! Redirecting to email verification...');
-      
-      // Always redirect to verify-email with token (instant, no wait for email)
-      const redirectPath = signUpResult?.verificationUrl
-        ? `${new URL(signUpResult.verificationUrl).pathname}${new URL(signUpResult.verificationUrl).search}`
+      const redirectPath = result?.verificationUrl
+        ? `${new URL(result.verificationUrl).pathname}${new URL(result.verificationUrl).search}`
         : `/verify-email?email=${encodeURIComponent(email)}`;
-      
       setTimeout(() => navigate(redirectPath), 800);
     } catch (err) {
       if (err instanceof AuthApiError) {
-        if (err.needsVerification) {
-          navigate(`/verify-email?email=${encodeURIComponent(email)}`);
-          return;
-        }
+        if (err.needsVerification) { navigate(`/verify-email?email=${encodeURIComponent(email)}`); return; }
         setError(err.message);
-
-      } else if (err instanceof Error) {
-        setError(err.message);
-
       } else {
-        setError('Unable to create account right now. Please try again.');
+        setError(err instanceof Error ? err.message : 'Unable to create account. Please try again.');
       }
     } finally {
       setIsLoading(false);
     }
-
   };
 
-  const handleBack = () => {
-    if (window.history.length > 1) navigate(-1);
-    else navigate('/');
-  };
-
-  const handleSocialSignUp = (provider: string) => {
-    setError(`${provider} signup is not available yet. Please use email signup.`);
-  };
-
-  // Responsive sizing based on Redmi Note 13 (1080 x 2400)
-  const isRedmiNote13 = windowWidth >= 360 && windowWidth <= 400;
+  const handleBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row bg-gradient-to-br from-[#0a0f1e] via-[#0f1425] to-[#0a0f1e] overflow-hidden">
-      {/* Animated background - optimized for mobile */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] md:w-[40%] h-[40%] bg-cyan-500/10 rounded-full blur-[80px] md:blur-[120px] animate-pulse" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] md:w-[40%] h-[40%] bg-purple-500/10 rounded-full blur-[80px] md:blur-[120px] animate-pulse animation-delay-2000" />
+    <div style={{ minHeight: '100vh', background: '#0f1629', display: 'flex', fontFamily: 'Inter, system-ui, sans-serif', overflow: 'hidden', position: 'relative' }}>
+      <style>{`
+        @keyframes su-float-a  { 0%,100%{transform:translateY(0) scale(1);}  50%{transform:translateY(-28px) scale(1.04);} }
+        @keyframes su-float-b  { 0%,100%{transform:translateY(0) scale(1);}  50%{transform:translateY(-18px) scale(1.06);} }
+        @keyframes su-drift    { 0%,100%{transform:translate(0,0);} 33%{transform:translate(16px,-12px);} 66%{transform:translate(-10px,14px);} }
+        @keyframes su-ring     { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+        @keyframes su-fade-up  { from{opacity:0;transform:translateY(22px);} to{opacity:1;transform:translateY(0);} }
+        @keyframes su-shake    { 0%,100%{transform:translateX(0);} 20%,60%{transform:translateX(-3px);} 40%,80%{transform:translateX(3px);} }
+        @keyframes su-shimmer  { 0%,100%{opacity:.5;} 50%{opacity:1;} }
+        @keyframes su-slide-down { from{opacity:0;transform:translateY(-6px);} to{opacity:1;transform:translateY(0);} }
+
+        .su-orb-a   { animation: su-float-a 9s  ease-in-out infinite; }
+        .su-orb-b   { animation: su-float-b 7s  ease-in-out infinite 1.2s; }
+        .su-orb-c   { animation: su-drift   12s ease-in-out infinite 2s; }
+        .su-ring-1  { animation: su-ring    20s linear infinite; }
+        .su-ring-2  { animation: su-ring    14s linear infinite reverse; }
+        .su-form    { animation: su-fade-up 0.5s cubic-bezier(.22,.68,0,1.2) both; }
+        .su-shake   { animation: su-shake 0.45s ease-in-out; }
+        .su-badge   { animation: su-shimmer 3s ease-in-out infinite; }
+        .su-owner-fields { animation: su-slide-down 0.3s ease-out; }
+
+        .su-input {
+          width: 100%; box-sizing: border-box;
+          background: rgba(255,255,255,0.04);
+          border: 1.5px solid rgba(129,140,248,0.18);
+          border-radius: 13px;
+          padding: 13px 44px;
+          font-size: 14px; color: #fff; outline: none;
+          transition: border-color .2s, background .2s, box-shadow .2s;
+        }
+        .su-input::placeholder { color: rgba(148,163,184,0.45); }
+        .su-input:focus { border-color: rgba(129,140,248,0.7); background: rgba(129,140,248,0.06); box-shadow: 0 0 0 4px rgba(129,140,248,0.10); }
+        .su-input.valid   { border-color: rgba(34,197,94,0.5); }
+        .su-input.invalid { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.04); }
+
+        .su-btn {
+          width:100%; padding:14px; border-radius:13px; border:none;
+          background: linear-gradient(135deg,#818cf8 0%,#6366f1 40%,#22d3ee 100%);
+          color:#fff; font-size:15px; font-weight:700; cursor:pointer;
+          display:flex; align-items:center; justify-content:center; gap:8px;
+          box-shadow: 0 4px 24px rgba(99,102,241,0.35);
+          transition: opacity .2s, transform .15s, box-shadow .2s;
+          position:relative; overflow:hidden;
+        }
+        .su-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.15) 0%,transparent 60%); pointer-events:none; }
+        .su-btn:hover:not(:disabled) { opacity:.92; transform:translateY(-1px); box-shadow:0 8px 32px rgba(99,102,241,.45); }
+        .su-btn:disabled { opacity:.6; cursor:not-allowed; }
+
+        .su-back {
+          display:inline-flex; align-items:center; gap:6px;
+          padding:7px 14px; border-radius:99px;
+          background:rgba(255,255,255,.05); border:1px solid rgba(129,140,248,.18);
+          color:rgba(165,180,252,.8); font-size:13px; font-weight:500;
+          cursor:pointer; transition:all .2s; text-decoration:none;
+        }
+        .su-back:hover { background:rgba(129,140,248,.1); border-color:rgba(129,140,248,.4); color:#a5b4fc; }
+
+        .su-role-btn {
+          flex:1; padding:9px; border:none; background:transparent;
+          border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
+          display:flex; align-items:center; justify-content:center; gap:6px;
+          transition: color .2s;
+        }
+
+        .su-select {
+          width: 100%; box-sizing: border-box;
+          background: rgba(255,255,255,0.04);
+          border: 1.5px solid rgba(129,140,248,0.18);
+          border-radius: 13px;
+          padding: 13px 36px 13px 44px;
+          font-size: 14px; color: #fff; outline: none;
+          transition: border-color .2s, background .2s, box-shadow .2s;
+          appearance: none; cursor: pointer;
+        }
+        .su-select:focus { border-color: rgba(129,140,248,0.7); background: rgba(129,140,248,0.06); box-shadow: 0 0 0 4px rgba(129,140,248,0.10); }
+        .su-select option { background: #1a2240; color: #fff; }
+        .su-select.valid   { border-color: rgba(34,197,94,0.5); }
+        .su-select.invalid { border-color: rgba(239,68,68,0.6); background: rgba(239,68,68,0.04); }
+
+        input[type="date"].su-input { color-scheme: dark; }
+        input[type="date"].su-input::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+
+      `}</style>
+
+      {/* Animated background */}
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+        <div className="su-orb-a" style={{ position:'absolute', top:'-8%', left:'-6%', width:500, height:500, borderRadius:'50%', background:'radial-gradient(circle,rgba(99,102,241,.18) 0%,transparent 70%)' }} />
+        <div className="su-orb-b" style={{ position:'absolute', bottom:'-10%', right:'-5%', width:460, height:460, borderRadius:'50%', background:'radial-gradient(circle,rgba(34,211,238,.14) 0%,transparent 70%)' }} />
+        <div className="su-orb-c" style={{ position:'absolute', top:'45%', left:'48%', width:280, height:280, borderRadius:'50%', background:'radial-gradient(circle,rgba(129,140,248,.07) 0%,transparent 70%)' }} />
+        <div style={{ position:'absolute', inset:0, backgroundImage:'linear-gradient(rgba(129,140,248,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(129,140,248,.035) 1px,transparent 1px)', backgroundSize:'48px 48px' }} />
       </div>
 
-      {/* Back Button - Mobile optimized */}
-      <button
-        onClick={handleBack}
-        className="absolute top-3 left-3 md:top-6 md:left-6 z-20 flex items-center gap-1 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-white/5 backdrop-blur-xl rounded-full text-cyan-300 hover:text-cyan-200 border border-white/10 hover:border-cyan-400/50 transition-all group"
-      >
-        <ArrowLeft size={isRedmiNote13 ? 16 : 18} className="group-hover:-translate-x-1 transition-transform" />
-        <span className="text-xs md:text-sm font-medium">Back</span>
-      </button>
+      {/* Back button */}
+      <div style={{ position: 'absolute', top: 20, left: 20, zIndex: 20 }}>
+        <button type="button" onClick={handleBack} className="su-back">
+          <ArrowLeft size={15} />
+          Back
+        </button>
+      </div>
 
-      {/* Left Section */}
-      <div className="w-full md:w-1/2 flex flex-col justify-start md:justify-center items-center px-3 md:px-4 py-12 md:py-0 relative min-h-screen md:min-h-0">
-        <div className="w-full max-w-md mx-auto mt-8 md:mt-0">
-          {/* Progress Steps - Mobile optimized */}
-          <div className="flex items-center justify-between mb-6 md:mb-8 px-1">
-            {[1, 2, 3].map((step) => (
-              <div key={step} className="flex items-center flex-1 last:flex-none">
-                <div className="relative flex flex-col items-center">
-                  <div className={`w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-all duration-500 ${
-                    step < currentStep 
-                      ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg shadow-cyan-500/30'
-                      : step === currentStep
-                      ? 'bg-white text-cyan-600 border-2 border-cyan-400 shadow-lg'
-                      : 'bg-white/5 text-gray-400 border border-white/10'
-                  }`}>
-                    {step < currentStep ? (
-                      <CheckCircle size={isRedmiNote13 ? 14 : 16} />
-                    ) : (
-                      <span className="font-bold text-sm md:text-base">{step}</span>
-                    )}
-                  </div>
-                  <span className={`absolute -bottom-5 text-[8px] md:text-[10px] font-medium whitespace-nowrap ${
-                    step === currentStep ? 'text-cyan-400' : 'text-gray-500'
-                  }`}>
-                    {step === 1 && 'Account'}
-                    {step === 2 && 'Verify'}
-                    {step === 3 && 'Setup profile'}
-                  </span>
-                </div>
-                {step < 3 && (
-                  <div className={`flex-1 h-[1px] md:h-[2px] mx-1 md:mx-2 transition-all duration-500 ${
-                    step < currentStep ? 'bg-gradient-to-r from-cyan-500 to-purple-500' : 'bg-white/10'
-                  }`} />
-                )}
+      {/* Left panel — branding */}
+      <div style={{ flex:1, flexDirection:'column', justifyContent:'center', padding:'60px 64px', position:'relative', display:'none' }} className="su-left-panel">
+        <style>{`@media(min-width:1024px){.su-left-panel{display:flex!important;}}`}</style>
+
+        <div className="su-ring-1" style={{ position:'absolute', top:'10%', right:'-90px', width:340, height:340, border:'1px solid rgba(129,140,248,.1)', borderRadius:'50%', borderTopColor:'rgba(129,140,248,.35)' }} />
+        <div className="su-ring-2" style={{ position:'absolute', top:'18%', right:'-50px', width:230, height:230, border:'1px solid rgba(34,211,238,.07)', borderRadius:'50%', borderRightColor:'rgba(34,211,238,.28)' }} />
+
+        <a href="/" style={{ display:'flex', alignItems:'center', gap:12, marginBottom:48, textDecoration:'none' }}>
+          <div style={{ width:44, height:44, borderRadius:14, background:'linear-gradient(135deg,#818cf8,#22d3ee)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 0 24px rgba(129,140,248,.5)' }}>
+            <UserCheck size={22} color="#fff" />
+          </div>
+          <div>
+            <p style={{ color:'#fff', fontWeight:800, fontSize:18, letterSpacing:'-0.02em', lineHeight:1 }}>BoardingBook</p>
+            <p style={{ color:'rgba(148,163,184,.65)', fontSize:11, marginTop:2, fontWeight:500 }}>SLIIT Student Platform</p>
+          </div>
+        </a>
+
+        <h2 style={{ fontSize:36, fontWeight:800, color:'#fff', lineHeight:1.18, letterSpacing:'-0.03em', marginBottom:14 }}>
+          Start your journey<br/>
+          <span style={{ background:'linear-gradient(135deg,#818cf8,#22d3ee)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>to the perfect room</span>
+        </h2>
+        <p style={{ color:'rgba(148,163,184,.6)', fontSize:15, lineHeight:1.65, marginBottom:44, maxWidth:360 }}>
+          Join thousands of SLIIT students finding verified boarding rooms, compatible roommates, and a safe place to call home.
+        </p>
+
+        <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+          {[
+            { color:'#818cf8', bg:'rgba(129,140,248,.1)', icon:<Home size={15} color="#818cf8" />,      label:'Verified Rooms Near SLIIT', sub:'Browse hundreds of trusted listings' },
+            { color:'#22d3ee', bg:'rgba(34,211,238,.1)',  icon:<UserCheck size={15} color="#22d3ee" />, label:'Roommate Finder',            sub:'Get matched with compatible housemates' },
+            { color:'#a78bfa', bg:'rgba(167,139,250,.1)', icon:<ShieldCheck size={15} color="#a78bfa" />, label:'Safe & Verified',          sub:'KYC-verified owners you can trust' },
+          ].map(f => (
+            <div key={f.label} style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 0' }}>
+              <div style={{ width:34, height:34, borderRadius:10, background:f.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>{f.icon}</div>
+              <div>
+                <p style={{ color:'#e2e8f0', fontSize:13, fontWeight:600, lineHeight:1 }}>{f.label}</p>
+                <p style={{ color:'rgba(148,163,184,.5)', fontSize:11.5, marginTop:3 }}>{f.sub}</p>
               </div>
-            ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Right panel — form */}
+      <div style={{ width:'100%', maxWidth:500, margin:'0 auto', display:'flex', alignItems:'flex-start', justifyContent:'center', padding:'48px 24px 32px', position:'relative', zIndex:10, overflowY:'auto' }} className="su-right-panel">
+        <style>{`@media(min-width:1024px){.su-right-panel{width:500px!important;margin:0!important;background:rgba(15,22,41,.6);backdropFilter:blur(24px);min-height:100vh;align-items:center!important;}}`}</style>
+
+        <div className="su-form" style={{ width:'100%', maxWidth:400 }}>
+
+          {/* Mobile logo */}
+          <div style={{ textAlign:'center', marginBottom:28 }} className="su-mobile-logo">
+            <style>{`@media(min-width:1024px){.su-mobile-logo{display:none;}}`}</style>
+            <a href="/" style={{ textDecoration:'none', display:'inline-block' }}>
+              <div style={{ width:50, height:50, borderRadius:16, background:'linear-gradient(135deg,#818cf8,#22d3ee)', display:'flex', alignItems:'center', justifyContent:'center', margin:'0 auto 12px', boxShadow:'0 0 26px rgba(129,140,248,.45)' }}>
+                <UserCheck size={24} color="#fff" />
+              </div>
+              <p style={{ color:'#fff', fontWeight:800, fontSize:20, letterSpacing:'-0.02em' }}>BoardingBook</p>
+              <p style={{ color:'rgba(148,163,184,.55)', fontSize:12, marginTop:4 }}>SLIIT Student Platform</p>
+            </a>
           </div>
 
-          {/* Main Card - Mobile optimized */}
-          <div className="relative group">
-            {/* Glow effect - reduced on mobile */}
-            <div className="absolute -inset-0.5 md:-inset-1 bg-gradient-to-r from-cyan-500 to-purple-500 rounded-2xl md:rounded-3xl blur-md md:blur-xl opacity-10 md:opacity-20 group-hover:opacity-20 md:group-hover:opacity-30 transition-opacity" />
-            
-            <div className="relative bg-gradient-to-br from-[#181f36]/95 via-[#1e253f]/95 to-[#131a30]/95 backdrop-blur-xl rounded-xl md:rounded-2xl shadow-2xl p-4 md:p-8 border border-white/10">
-              
-              {/* Header - Mobile optimized */}
-              <div className="flex flex-col items-center mb-4 md:mb-6">
-                <div className="w-10 h-10 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-cyan-500/20 to-purple-500/20 flex items-center justify-center mb-2 md:mb-3">
-                  <UserCheck className="text-cyan-400" size={isRedmiNote13 ? 20 : 24} />
-                </div>
-                <span className="text-lg md:text-2xl font-bold bg-gradient-to-r from-cyan-300 via-purple-300 to-indigo-300 bg-clip-text text-transparent">
-                  BoardingBook
-                </span>
-                <span className="text-[9px] md:text-[11px] text-cyan-200/60 mt-0.5 md:mt-1 tracking-wider uppercase">
-                  SLIIT Student Platform
-                </span>
-              </div>
+          {/* Heading */}
+          <div style={{ marginBottom:22 }}>
+            <div className="su-badge" style={{ display:'inline-flex', alignItems:'center', gap:6, background:'rgba(129,140,248,.1)', border:'1px solid rgba(129,140,248,.2)', borderRadius:99, padding:'5px 12px', marginBottom:14 }}>
+              <Sparkles size={11} color="#818cf8" />
+              <span style={{ fontSize:11, fontWeight:600, color:'#a5b4fc', letterSpacing:'0.06em', textTransform:'uppercase' }}>Create Account</span>
+            </div>
+            <h2 style={{ color:'#fff', fontSize:26, fontWeight:800, letterSpacing:'-0.025em', lineHeight:1.2, margin:0 }}>Join BoardingBook</h2>
+            <p style={{ color:'rgba(148,163,184,.55)', fontSize:13.5, marginTop:6 }}>Find your perfect housing today</p>
+          </div>
 
-              <h2 className="text-lg md:text-2xl font-bold text-center mb-1">
-                <span className="bg-gradient-to-r from-cyan-200 to-purple-200 bg-clip-text text-transparent">
-                  Create account
-                </span>
-              </h2>
-              <p className="text-center text-xs md:text-sm text-cyan-200/50 mb-4 md:mb-6">
-                Join thousands finding their perfect housing
-              </p>
+          {/* Role Toggle */}
+          <div style={{ background:'rgba(255,255,255,.04)', border:'1.5px solid rgba(129,140,248,.14)', borderRadius:14, padding:4, display:'flex', marginBottom:20, position:'relative' }}>
+            <div style={{
+              position:'absolute', top:4, bottom:4, width:'calc(50% - 4px)',
+              borderRadius:10, transition:'left .3s cubic-bezier(.22,.68,0,1.2)',
+              background: role === 'student' ? 'linear-gradient(135deg,#818cf8,#6366f1)' : 'linear-gradient(135deg,#a78bfa,#7c3aed)',
+              left: role === 'student' ? 4 : 'calc(50%)',
+              boxShadow:'0 2px 12px rgba(99,102,241,.35)',
+            }} />
+            <button type="button" className="su-role-btn" onClick={() => { setRole('student'); setError(''); }}
+              style={{ color: role === 'student' ? '#fff' : 'rgba(148,163,184,.6)', position:'relative', zIndex:1 }}>
+              <User size={14} /> Student
+            </button>
+            <button type="button" className="su-role-btn" onClick={() => { setRole('owner'); setError(''); }}
+              style={{ color: role === 'owner' ? '#fff' : 'rgba(148,163,184,.6)', position:'relative', zIndex:1 }}>
+              <Building size={14} /> Owner
+            </button>
+          </div>
 
-              {/* Role Toggle - Mobile optimized */}
-              <div className="relative bg-white/5 p-0.5 md:p-1 rounded-xl md:rounded-2xl mb-4 md:mb-6 border border-white/10">
-                <div className={`absolute top-0.5 bottom-0.5 w-1/2 rounded-lg md:rounded-xl transition-all duration-300 ${
-                  role === 'student' 
-                    ? 'left-0.5 bg-gradient-to-r from-cyan-500 to-cyan-600' 
-                    : 'left-[calc(50%-0.125rem)] md:left-[calc(50%-0.25rem)] bg-gradient-to-r from-purple-500 to-purple-600'
-                }`} />
-                <div className="relative flex">
-                  <button
-                    type="button"
-                    className={`flex-1 py-2 md:py-3 rounded-lg md:rounded-xl font-semibold text-xs md:text-sm transition-all duration-300 ${
-                      role === 'student' ? 'text-white' : 'text-gray-400 hover:text-cyan-200'
-                    }`}
-                    onClick={() => {
-                      setRole('student');
-                      setError('');
-                    }}
-                  >
-                    <span className="flex items-center justify-center gap-1 md:gap-2">
-                      <User size={isRedmiNote13 ? 14 : 16} />
-                      Student
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`flex-1 py-2 md:py-3 rounded-lg md:rounded-xl font-semibold text-xs md:text-sm transition-all duration-300 ${
-                      role === 'owner' ? 'text-white' : 'text-gray-400 hover:text-purple-200'
-                    }`}
-                    onClick={() => {
-                      setRole('owner');
-                      setError('');
-                    }}
-                  >
-                    <span className="flex items-center justify-center gap-1 md:gap-2">
-                      <Building size={isRedmiNote13 ? 14 : 16} />
-                      Owner
-                    </span>
-                  </button>
-                </div>
-              </div>
+          <form onSubmit={handleSubmit} noValidate style={{ display:'flex', flexDirection:'column', gap:13 }}>
 
-              <form className="space-y-3 md:space-y-4" onSubmit={handleSubmit} noValidate>
-                {/* Owner Fields */}
-                {role === 'owner' && (
-                  <div className="space-y-2 md:space-y-3 animate-slideDown">
-                    {/* Full Name */}
-                    <div className="relative">
-                      <label className={`absolute -top-1.5 md:-top-2 left-2 md:left-3 px-1 text-[8px] md:text-[10px] font-medium transition-all z-10 bg-[#1e253f] ${
-                        fullNameError && touchedFields.fullName
-                          ? 'text-red-400'
-                          : focusedField === 'fullName'
-                          ? 'text-purple-400'
-                          : 'text-gray-400'
-                      }`}>
-                        Full Name
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={fullName}
-                          onChange={e => setFullName(e.target.value)}
-                          onFocus={() => setFocusedField('fullName')}
-                          onBlur={() => {
-                            setFocusedField(null);
-                            setTouchedFields(prev => ({ ...prev, fullName: true }));
-                          }}
-                          className={`w-full pl-8 md:pl-10 pr-8 md:pr-10 py-2 md:py-3 rounded-lg md:rounded-xl border-2 text-sm md:text-base transition-all ${
-                            fullNameError && touchedFields.fullName
-                              ? 'border-red-400 bg-red-400/5'
-                              : fullName && !fullNameError
-                              ? 'border-green-400 bg-green-400/5'
-                              : focusedField === 'fullName'
-                              ? 'border-purple-400 bg-purple-400/5'
-                              : 'border-white/10 bg-white/5'
-                          } text-white placeholder-transparent focus:outline-none`}
-                          placeholder="John Doe"
-                        />
-                        <User className={`absolute left-2 md:left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                          focusedField === 'fullName' ? 'text-purple-400' : 'text-gray-400'
-                        }`} size={isRedmiNote13 ? 14 : 16} />
-                        {fullName && !fullNameError && touchedFields.fullName && (
-                          <CheckCircle className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-green-400" size={isRedmiNote13 ? 14 : 16} />
-                        )}
-                      </div>
-                      {fullNameError && touchedFields.fullName && (
-                        <p className="text-red-400 text-[9px] md:text-xs mt-1 ml-1 flex items-center gap-1">
-                          <AlertCircle size={10} />
-                          {fullNameError}
-                        </p>
+            {/* Student-only fields */}
+            {role === 'student' && (
+              <div className="su-owner-fields" style={{ display:'flex', flexDirection:'column', gap:13 }}>
+
+                {/* First Name + Last Name */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>First Name</label>
+                    <div style={{ position:'relative' }}>
+                      <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'firstName' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={firstName} onChange={e => setFirstName(e.target.value)}
+                        placeholder="John" autoComplete="given-name"
+                        className={`su-input${firstNameError && touchedFields.firstName ? ' invalid' : firstName && !firstNameError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('firstName')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, firstName: true })); }}
+                        style={{ paddingRight: firstName && !firstNameError && touchedFields.firstName ? 36 : 14, fontSize:13 }}
+                      />
+                      {firstName && !firstNameError && touchedFields.firstName && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
                       )}
                     </div>
-
-                    {/* Phone Number */}
-                    <div className="relative">
-                      <label className={`absolute -top-1.5 md:-top-2 left-2 md:left-3 px-1 text-[8px] md:text-[10px] font-medium transition-all z-10 bg-[#1e253f] ${
-                        phoneNumberError && touchedFields.phoneNumber
-                          ? 'text-red-400'
-                          : focusedField === 'phoneNumber'
-                          ? 'text-purple-400'
-                          : 'text-gray-400'
-                      }`}>
-                        Phone Number
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="tel"
-                          value={phoneNumber}
-                          onChange={e => setPhoneNumber(e.target.value)}
-                          onFocus={() => setFocusedField('phoneNumber')}
-                          onBlur={() => {
-                            setFocusedField(null);
-                            setTouchedFields(prev => ({ ...prev, phoneNumber: true }));
-                          }}
-                          className={`w-full pl-8 md:pl-10 pr-8 md:pr-10 py-2 md:py-3 rounded-lg md:rounded-xl border-2 text-sm md:text-base transition-all ${
-                            phoneNumberError && touchedFields.phoneNumber
-                              ? 'border-red-400 bg-red-400/5'
-                              : phoneNumber && !phoneNumberError
-                              ? 'border-green-400 bg-green-400/5'
-                              : focusedField === 'phoneNumber'
-                              ? 'border-purple-400 bg-purple-400/5'
-                              : 'border-white/10 bg-white/5'
-                          } text-white placeholder-transparent focus:outline-none`}
-                          placeholder="+94 77 123 4567"
-                        />
-                        <Phone className={`absolute left-2 md:left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                          focusedField === 'phoneNumber' ? 'text-purple-400' : 'text-gray-400'
-                        }`} size={isRedmiNote13 ? 14 : 16} />
-                        {phoneNumber && !phoneNumberError && touchedFields.phoneNumber && (
-                          <CheckCircle className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-green-400" size={isRedmiNote13 ? 14 : 16} />
-                        )}
-                      </div>
-                      {phoneNumberError && touchedFields.phoneNumber && (
-                        <p className="text-red-400 text-[9px] md:text-xs mt-1 ml-1 flex items-center gap-1">
-                          <AlertCircle size={10} />
-                          {phoneNumberError}
-                        </p>
-                      )}
-                    </div>
+                    {firstNameError && touchedFields.firstName && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{firstNameError}</p>}
                   </div>
-                )}
 
-                {/* Email Field */}
-                <div className="relative">
-                  <label className={`absolute -top-1.5 md:-top-2 left-2 md:left-3 px-1 text-[8px] md:text-[10px] font-medium transition-all z-10 bg-[#1e253f] ${
-                    emailError && touchedFields.email
-                      ? 'text-red-400'
-                      : focusedField === 'email'
-                      ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                      : 'text-gray-400'
-                  }`}>
-                    Email Address
-                  </label>
-                  <div className="relative">
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Last Name</label>
+                    <div style={{ position:'relative' }}>
+                      <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'lastName' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={lastName} onChange={e => setLastName(e.target.value)}
+                        placeholder="Doe" autoComplete="family-name"
+                        className={`su-input${lastNameError && touchedFields.lastName ? ' invalid' : lastName && !lastNameError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('lastName')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, lastName: true })); }}
+                        style={{ paddingRight: lastName && !lastNameError && touchedFields.lastName ? 36 : 14, fontSize:13 }}
+                      />
+                      {lastName && !lastNameError && touchedFields.lastName && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                      )}
+                    </div>
+                    {lastNameError && touchedFields.lastName && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{lastNameError}</p>}
+                  </div>
+                </div>
+
+                {/* Mobile Number */}
+                <div>
+                  <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Mobile Number</label>
+                  <div style={{ position:'relative' }}>
+                    <Phone size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'mobileNumber' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
                     <input
-                      type="email"
-                      value={email}
-                      onChange={e => setEmail(e.target.value)}
-                      onFocus={() => setFocusedField('email')}
-                      onBlur={() => {
-                        setFocusedField(null);
-                        setTouchedFields(prev => ({ ...prev, email: true }));
-                      }}
-                      className={`w-full pl-8 md:pl-10 pr-8 md:pr-10 py-2 md:py-3 rounded-lg md:rounded-xl border-2 text-sm md:text-base transition-all ${
-                        emailError && touchedFields.email
-                          ? 'border-red-400 bg-red-400/5'
-                          : email && !emailError
-                          ? 'border-green-400 bg-green-400/5'
-                          : focusedField === 'email'
-                          ? role === 'student' ? 'border-cyan-400 bg-cyan-400/5' : 'border-purple-400 bg-purple-400/5'
-                          : 'border-white/10 bg-white/5'
-                      } text-white placeholder-transparent focus:outline-none`}
-                      placeholder={role === 'student' ? "student@sliit.lk" : "owner@company.com"}
+                      type="tel" value={mobileNumber} onChange={e => setMobileNumber(e.target.value)}
+                      placeholder="+94 77 123 4567" autoComplete="tel"
+                      className={`su-input${mobileError && touchedFields.mobileNumber ? ' invalid' : mobileNumber && !mobileError ? ' valid' : ''}`}
+                      onFocus={() => setFocusedField('mobileNumber')}
+                      onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, mobileNumber: true })); }}
+                      style={{ paddingRight: mobileNumber && !mobileError && touchedFields.mobileNumber ? 36 : 14 }}
                     />
-                    <Mail className={`absolute left-2 md:left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                      focusedField === 'email' 
-                        ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                        : 'text-gray-400'
-                    }`} size={isRedmiNote13 ? 14 : 16} />
-                    {email && !emailError && touchedFields.email && (
-                      <CheckCircle className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-green-400" size={isRedmiNote13 ? 14 : 16} />
+                    {mobileNumber && !mobileError && touchedFields.mobileNumber && (
+                      <svg style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)' }} width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
                     )}
                   </div>
-                  {emailError && touchedFields.email ? (
-                    <p className="text-red-400 text-[9px] md:text-xs mt-1 ml-1 flex items-center gap-1">
-                      <AlertCircle size={10} />
-                      {emailError}
-                    </p>
-                  ) : (
-                    <p className="text-[8px] md:text-[10px] text-cyan-400/40 mt-1 ml-1 flex items-center gap-1">
-                      <Mail size={8} />
-                      {role === 'student' ? '@sliit.lk or @my.sliit.lk' : 'Business or personal email'}
-                    </p>
-                  )}
+                  {mobileError && touchedFields.mobileNumber && <p style={{ color:'#f87171', fontSize:11.5, marginTop:5, display:'flex', alignItems:'center', gap:4 }}><AlertCircle size={11} />{mobileError}</p>}
                 </div>
 
-                {/* Password Fields Grid */}
-                <div className="grid grid-cols-2 gap-2 md:gap-3">
-                  {/* Password */}
-                  <div className="relative">
-                    <label className={`absolute -top-1.5 md:-top-2 left-2 md:left-3 px-1 text-[8px] md:text-[10px] font-medium transition-all z-10 bg-[#1e253f] ${
-                      passwordError && touchedFields.password
-                        ? 'text-red-400'
-                        : focusedField === 'password'
-                        ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                        : 'text-gray-400'
-                    }`}>
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-                        onFocus={() => setFocusedField('password')}
-                        onBlur={() => {
-                          setFocusedField(null);
-                          setTouchedFields(prev => ({ ...prev, password: true }));
-                        }}
-                        className={`w-full pl-7 md:pl-9 pr-7 md:pr-9 py-2 md:py-3 rounded-lg md:rounded-xl border-2 text-sm md:text-base transition-all ${
-                          passwordError && touchedFields.password
-                            ? 'border-red-400 bg-red-400/5'
-                            : password && !passwordError
-                            ? 'border-green-400 bg-green-400/5'
-                            : focusedField === 'password'
-                            ? role === 'student' ? 'border-cyan-400 bg-cyan-400/5' : 'border-purple-400 bg-purple-400/5'
-                            : 'border-white/10 bg-white/5'
-                        } text-white placeholder-transparent focus:outline-none`}
-                        placeholder="••••••••"
-                      />
-                      <Lock className={`absolute left-2 md:left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                        focusedField === 'password'
-                          ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                          : 'text-gray-400'
-                      }`} size={isRedmiNote13 ? 12 : 14} />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-cyan-400 transition-colors"
-                      >
-                        {showPassword ? <EyeOff size={isRedmiNote13 ? 12 : 14} /> : <Eye size={isRedmiNote13 ? 12 : 14} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Confirm Password */}
-                  <div className="relative">
-                    <label className={`absolute -top-1.5 md:-top-2 left-2 md:left-3 px-1 text-[8px] md:text-[10px] font-medium transition-all z-10 bg-[#1e253f] ${
-                      confirmError && touchedFields.confirm
-                        ? 'text-red-400'
-                        : focusedField === 'confirm'
-                        ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                        : 'text-gray-400'
-                    }`}>
-                      Confirm
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        value={confirm}
-                        onChange={e => setConfirm(e.target.value)}
-                        onFocus={() => setFocusedField('confirm')}
-                        onBlur={() => {
-                          setFocusedField(null);
-                          setTouchedFields(prev => ({ ...prev, confirm: true }));
-                        }}
-                        className={`w-full pl-7 md:pl-9 pr-7 md:pr-9 py-2 md:py-3 rounded-lg md:rounded-xl border-2 text-sm md:text-base transition-all ${
-                          confirmError && touchedFields.confirm
-                            ? 'border-red-400 bg-red-400/5'
-                            : confirm && !confirmError
-                            ? 'border-green-400 bg-green-400/5'
-                            : focusedField === 'confirm'
-                            ? role === 'student' ? 'border-cyan-400 bg-cyan-400/5' : 'border-purple-400 bg-purple-400/5'
-                            : 'border-white/10 bg-white/5'
-                        } text-white placeholder-transparent focus:outline-none`}
-                        placeholder="••••••••"
-                      />
-                      <Lock className={`absolute left-2 md:left-3 top-1/2 -translate-y-1/2 transition-colors ${
-                        focusedField === 'confirm'
-                          ? role === 'student' ? 'text-cyan-400' : 'text-purple-400'
-                          : 'text-gray-400'
-                      }`} size={isRedmiNote13 ? 12 : 14} />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-2 md:right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-cyan-400 transition-colors"
-                      >
-                        {showConfirmPassword ? <EyeOff size={isRedmiNote13 ? 12 : 14} /> : <Eye size={isRedmiNote13 ? 12 : 14} />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Password Requirements & Strength - Only for students */}
-                {role === 'student' && password && (
-                  <div className="space-y-1.5 md:space-y-2 animate-slideDown">
-                    <div className="grid grid-cols-2 gap-1 md:gap-2">
-                      {[
-                        { label: '8+ chars', check: password?.length >= 8 },
-                        { label: 'Number', check: /\d/.test(password) },
-                        { label: 'Symbol', check: /[!@#$%^&*(),.?":{}|<>]/.test(password) },
-                        { label: 'Uppercase', check: /[A-Z]/.test(password) },
-                      ].map((req, i) => (
-                        <div key={i} className="flex items-center gap-1">
-                          <div className={`w-3 h-3 md:w-4 md:h-4 rounded-full flex items-center justify-center ${
-                            req.check ? 'bg-green-500/20 text-green-400' : 'bg-gray-700 text-gray-400'
-                          }`}>
-                            {req.check ? (
-                              <CheckCircle size={8} />
-                            ) : (
-                              <div className="w-1 h-1 rounded-full bg-gray-400" />
-                            )}
-                          </div>
-                          <span className={`text-[8px] md:text-[10px] ${req.check ? 'text-green-400' : 'text-gray-400'}`}>
-                            {req.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Strength Meter */}
-                    <div className="space-y-0.5 md:space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[8px] md:text-[10px] text-gray-400">Strength</span>
-                        <span className={`text-[8px] md:text-[10px] font-medium ${
-                          passwordStrength?.strength === 'Strong' ? 'text-green-400' :
-                          passwordStrength?.strength === 'Medium' ? 'text-yellow-400' : 'text-red-400'
-                        }`}>
-                          {passwordStrength?.strength}
-                        </span>
-                      </div>
-                      <div className="h-1 md:h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full transition-all duration-500 ${
-                            passwordStrength?.strengthColor
-                          }`}
-                          style={{ width: `${(passwordStrength?.score || 0) * 25}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Error/Success Messages */}
-                {error && (
-                  <div className="flex items-center gap-1.5 md:gap-2 bg-red-500/10 border border-red-500/30 rounded-lg md:rounded-xl p-2 md:p-3 animate-shake">
-                    <AlertCircle className="text-red-400 flex-shrink-0" size={isRedmiNote13 ? 14 : 16} />
-                    <span className="text-red-400 text-xs md:text-sm">{error}</span>
-                  </div>
-                )}
-                
-                {success && (
-                  <div className="flex items-center gap-1.5 md:gap-2 bg-green-500/10 border border-green-500/30 rounded-lg md:rounded-xl p-2 md:p-3 animate-pulse">
-                    <CheckCircle className="text-green-400 flex-shrink-0" size={isRedmiNote13 ? 14 : 16} />
-                    <span className="text-green-400 text-xs md:text-sm">{success}</span>
-                  </div>
-                )}
-
-                {/* Submit Button - Mobile optimized */}
-                <button 
-                  type="submit" 
-                  disabled={isLoading}
-                  className="relative w-full group overflow-hidden mt-2 md:mt-4"
-                >
-                  <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 via-purple-500 to-indigo-500 rounded-lg md:rounded-xl opacity-100 group-hover:opacity-90 transition-opacity" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                  
-                  <div className="relative flex items-center justify-center gap-1 md:gap-2 py-2.5 md:py-3.5 px-3 md:px-4">
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="animate-spin" size={isRedmiNote13 ? 16 : 18} />
-                        <span className="font-semibold text-sm md:text-base">Creating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-semibold text-sm md:text-base">Create Account</span>
-                        <Sparkles size={isRedmiNote13 ? 14 : 16} className="group-hover:rotate-12 transition-transform" />
-                      </>
-                    )}
-                  </div>
-                </button>
-              </form>
-
-              {/* Social Login - Role based */}
-              <div className="mt-4 md:mt-6 space-y-3">
-                <div className="flex items-center gap-2 justify-center">
-                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-cyan-400/20 to-transparent" />
-                  <span className="text-[9px] md:text-[10px] text-gray-400">or continue with</span>
-                  <div className="h-px flex-1 bg-gradient-to-r from-transparent via-purple-400/20 to-transparent" />
-                </div>
-
-                <div className="flex justify-center gap-2 md:gap-3">
-                  {/* Google - Available for both */}
-                  <button 
-                    onClick={() => handleSocialSignUp('Google')}
-                    className="p-2 md:p-3 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:border-cyan-400/50 hover:bg-cyan-400/5 transition-all group flex-1 max-w-[120px] md:max-w-none"
-                  >
-                    <div className="flex items-center justify-center gap-1 md:gap-2">
-                      <svg className="w-4 h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-cyan-400" viewBox="0 0 24 24">
-                        <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                        <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                        <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                        <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                      </svg>
-                      <span className="text-xs md:text-sm text-gray-400 group-hover:text-cyan-400">Google</span>
-                    </div>
-                  </button>
-
-                  {/* Facebook - Only for owners */}
-                  {role === 'owner' && (
-                    <button 
-                      onClick={() => handleSocialSignUp('Facebook')}
-                      className="p-2 md:p-3 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:border-purple-400/50 hover:bg-purple-400/5 transition-all group flex-1 max-w-[120px] md:max-w-none"
+                {/* Gender */}
+                <div>
+                  <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Gender</label>
+                  <div style={{ position:'relative' }}>
+                    <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'gender' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s', zIndex:1 }} />
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', pointerEvents:'none', color:'rgba(148,163,184,.5)' }}><path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                    <select
+                      value={gender} onChange={e => setGender(e.target.value)}
+                      className={`su-select${genderError && touchedFields.gender ? ' invalid' : gender ? ' valid' : ''}`}
+                      onFocus={() => setFocusedField('gender')}
+                      onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, gender: true })); }}
                     >
-                      <div className="flex items-center justify-center gap-1 md:gap-2">
-                        <svg className="w-4 h-4 md:w-5 md:h-5 text-gray-400 group-hover:text-purple-400" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879v-6.99h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.99C18.343 21.128 22 16.991 22 12z" />
-                        </svg>
-                        <span className="text-xs md:text-sm text-gray-400 group-hover:text-purple-400">Facebook</span>
+                      <option value="" disabled style={{ color:'rgba(148,163,184,.45)' }}>Select gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  {genderError && touchedFields.gender && <p style={{ color:'#f87171', fontSize:11.5, marginTop:5, display:'flex', alignItems:'center', gap:4 }}><AlertCircle size={11} />{genderError}</p>}
+                </div>
+
+                {/* Birthday + Academic Year */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  {/* Birthday */}
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Birthday</label>
+                    <div style={{ position:'relative' }}>
+                      <Calendar size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'birthday' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s', zIndex:1 }} />
+                      <input
+                        type="date" value={birthday} onChange={e => setBirthday(e.target.value)}
+                        max={new Date(Date.now() - 16*365.25*24*3600*1000).toISOString().split('T')[0]}
+                        className={`su-input${birthdayError && touchedFields.birthday ? ' invalid' : birthday && !birthdayError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('birthday')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, birthday: true })); }}
+                        style={{ paddingRight: 14, fontSize:13 }}
+                      />
+                    </div>
+                    {birthdayError && touchedFields.birthday && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{birthdayError}</p>}
+                  </div>
+
+                  {/* Academic Year */}
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Academic Year</label>
+                    <div style={{ position:'relative' }}>
+                      <GraduationCap size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'academicYear' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s', zIndex:1 }} />
+                      {/* Dropdown arrow */}
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', pointerEvents:'none', color:'rgba(148,163,184,.5)' }}><path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                      <select
+                        value={academicYear} onChange={e => setAcademicYear(e.target.value)}
+                        className={`su-select${academicYearError && touchedFields.academicYear ? ' invalid' : academicYear ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('academicYear')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, academicYear: true })); }}
+                        style={{ fontSize:13 }}
+                      >
+                        <option value="" disabled style={{ color:'rgba(148,163,184,.45)' }}>Year</option>
+                        <option value="1">Year 1</option>
+                        <option value="2">Year 2</option>
+                        <option value="3">Year 3</option>
+                        <option value="4">Year 4</option>
+                      </select>
+                    </div>
+                    {academicYearError && touchedFields.academicYear && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{academicYearError}</p>}
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* Owner-only fields */}
+            {role === 'owner' && (
+              <div className="su-owner-fields" style={{ display:'flex', flexDirection:'column', gap:13 }}>
+
+                {/* First Name + Last Name */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>First Name</label>
+                    <div style={{ position:'relative' }}>
+                      <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'firstName' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={firstName} onChange={e => setFirstName(e.target.value)}
+                        placeholder="John" autoComplete="given-name"
+                        className={`su-input${firstNameError && touchedFields.firstName ? ' invalid' : firstName && !firstNameError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('firstName')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, firstName: true })); }}
+                        style={{ paddingRight: firstName && !firstNameError && touchedFields.firstName ? 36 : 14, fontSize:13 }}
+                      />
+                      {firstName && !firstNameError && touchedFields.firstName && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                      )}
+                    </div>
+                    {firstNameError && touchedFields.firstName && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{firstNameError}</p>}
+                  </div>
+
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Last Name</label>
+                    <div style={{ position:'relative' }}>
+                      <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'lastName' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={lastName} onChange={e => setLastName(e.target.value)}
+                        placeholder="Doe" autoComplete="family-name"
+                        className={`su-input${lastNameError && touchedFields.lastName ? ' invalid' : lastName && !lastNameError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('lastName')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, lastName: true })); }}
+                        style={{ paddingRight: lastName && !lastNameError && touchedFields.lastName ? 36 : 14, fontSize:13 }}
+                      />
+                      {lastName && !lastNameError && touchedFields.lastName && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                      )}
+                    </div>
+                    {lastNameError && touchedFields.lastName && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{lastNameError}</p>}
+                  </div>
+                </div>
+
+                {/* Mobile Number */}
+                <div>
+                  <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Mobile Number</label>
+                  <div style={{ position:'relative' }}>
+                    <Phone size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'mobileNumber' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                    <input
+                      type="tel" value={mobileNumber} onChange={e => setMobileNumber(e.target.value)}
+                      placeholder="+94 77 123 4567" autoComplete="tel"
+                      className={`su-input${mobileError && touchedFields.mobileNumber ? ' invalid' : mobileNumber && !mobileError ? ' valid' : ''}`}
+                      onFocus={() => setFocusedField('mobileNumber')}
+                      onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, mobileNumber: true })); }}
+                      style={{ paddingRight: mobileNumber && !mobileError && touchedFields.mobileNumber ? 36 : 14 }}
+                    />
+                    {mobileNumber && !mobileError && touchedFields.mobileNumber && (
+                      <svg style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)' }} width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                    )}
+                  </div>
+                  {mobileError && touchedFields.mobileNumber && <p style={{ color:'#f87171', fontSize:11.5, marginTop:5, display:'flex', alignItems:'center', gap:4 }}><AlertCircle size={11} />{mobileError}</p>}
+                </div>
+
+                {/* Gender */}
+                <div>
+                  <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Gender</label>
+                  <div style={{ position:'relative' }}>
+                    <User size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'gender' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s', zIndex:1 }} />
+                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', pointerEvents:'none', color:'rgba(148,163,184,.5)' }}><path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                    <select
+                      value={gender} onChange={e => setGender(e.target.value)}
+                      className={`su-select${genderError && touchedFields.gender ? ' invalid' : gender ? ' valid' : ''}`}
+                      onFocus={() => setFocusedField('gender')}
+                      onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, gender: true })); }}
+                    >
+                      <option value="" disabled style={{ color:'rgba(148,163,184,.45)' }}>Select gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  {genderError && touchedFields.gender && <p style={{ color:'#f87171', fontSize:11.5, marginTop:5, display:'flex', alignItems:'center', gap:4 }}><AlertCircle size={11} />{genderError}</p>}
+                </div>
+
+                {/* NIC + Occupation */}
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  {/* NIC */}
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>NIC</label>
+                    <div style={{ position:'relative' }}>
+                      <CreditCard size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'nic' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={nic} onChange={e => setNic(e.target.value)}
+                        placeholder="123456789V" autoComplete="off"
+                        className={`su-input${nicError && touchedFields.nic ? ' invalid' : nic && !nicError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('nic')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, nic: true })); }}
+                        style={{ paddingRight: nic && !nicError && touchedFields.nic ? 36 : 14, fontSize:13 }}
+                      />
+                      {nic && !nicError && touchedFields.nic && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                      )}
+                    </div>
+                    {nicError && touchedFields.nic && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{nicError}</p>}
+                  </div>
+
+                  {/* Occupation */}
+                  <div>
+                    <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Occupation</label>
+                    <div style={{ position:'relative' }}>
+                      <Briefcase size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'occupation' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                      <input
+                        type="text" value={occupation} onChange={e => setOccupation(e.target.value)}
+                        placeholder="Property Owner" autoComplete="organization-title"
+                        className={`su-input${occupationError && touchedFields.occupation ? ' invalid' : occupation && !occupationError ? ' valid' : ''}`}
+                        onFocus={() => setFocusedField('occupation')}
+                        onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, occupation: true })); }}
+                        style={{ paddingRight: occupation && !occupationError && touchedFields.occupation ? 36 : 14, fontSize:13 }}
+                      />
+                      {occupation && !occupationError && touchedFields.occupation && (
+                        <svg style={{ position:'absolute', right:11, top:'50%', transform:'translateY(-50%)' }} width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                      )}
+                    </div>
+                    {occupationError && touchedFields.occupation && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{occupationError}</p>}
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* Email */}
+            <div>
+              <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Email Address</label>
+              <div style={{ position:'relative' }}>
+                <Mail size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'email' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                <input
+                  type="email" value={email} onChange={e => setEmail(e.target.value)}
+                  placeholder={role === 'student' ? 'student@my.sliit.lk' : 'owner@company.com'}
+                  autoComplete="email"
+                  className={`su-input${emailError && touchedFields.email ? ' invalid' : email && !emailError ? ' valid' : ''}`}
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, email: true })); }}
+                  style={{ paddingRight: 14 }}
+                />
+                {email && !emailError && touchedFields.email && (
+                  <svg style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)' }} width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                )}
+              </div>
+              {emailError && touchedFields.email
+                ? <p style={{ color:'#f87171', fontSize:11.5, marginTop:5, display:'flex', alignItems:'center', gap:4 }}><AlertCircle size={11} />{emailError}</p>
+                : <p style={{ color:'rgba(129,140,248,.45)', fontSize:11, marginTop:5 }}>{role === 'student' ? '@sliit.lk or @my.sliit.lk' : 'Business or personal email'}</p>
+              }
+            </div>
+
+            {/* Password row */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+              {/* Password */}
+              <div>
+                <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Password</label>
+                <div style={{ position:'relative' }}>
+                  <Lock size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'password' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                  <input
+                    type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+                    placeholder="••••••••" autoComplete="new-password"
+                    className={`su-input${passwordError && touchedFields.password ? ' invalid' : password && !passwordError ? ' valid' : ''}`}
+                    onFocus={() => setFocusedField('password')}
+                    onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, password: true })); }}
+                    style={{ paddingRight: 44, fontSize:13 }}
+                  />
+                  <button type="button" onClick={() => setShowPassword(p => !p)}
+                    style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'rgba(148,163,184,.5)', padding:0, display:'flex', transition:'color .2s' }}
+                    onMouseEnter={e => (e.currentTarget.style.color='#cbd5e1')}
+                    onMouseLeave={e => (e.currentTarget.style.color='rgba(148,163,184,.5)')}>
+                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+                {passwordError && touchedFields.password && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{passwordError}</p>}
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label style={{ display:'block', fontSize:12, fontWeight:600, color:'rgba(203,213,225,.85)', marginBottom:7, letterSpacing:'0.01em' }}>Confirm</label>
+                <div style={{ position:'relative' }}>
+                  <Lock size={15} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)', color: focusedField === 'confirm' ? '#818cf8' : 'rgba(148,163,184,.5)', pointerEvents:'none', transition:'color .2s' }} />
+                  <input
+                    type={showConfirm ? 'text' : 'password'} value={confirm} onChange={e => setConfirm(e.target.value)}
+                    placeholder="••••••••" autoComplete="new-password"
+                    className={`su-input${confirmError && touchedFields.confirm ? ' invalid' : confirm && !confirmError ? ' valid' : ''}`}
+                    onFocus={() => setFocusedField('confirm')}
+                    onBlur={() => { setFocusedField(null); setTouchedFields(p => ({ ...p, confirm: true })); }}
+                    style={{ paddingRight: 44, fontSize:13 }}
+                  />
+                  <button type="button" onClick={() => setShowConfirm(p => !p)}
+                    style={{ position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'rgba(148,163,184,.5)', padding:0, display:'flex', transition:'color .2s' }}
+                    onMouseEnter={e => (e.currentTarget.style.color='#cbd5e1')}
+                    onMouseLeave={e => (e.currentTarget.style.color='rgba(148,163,184,.5)')}>
+                    {showConfirm ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+                {confirmError && touchedFields.confirm && <p style={{ color:'#f87171', fontSize:11, marginTop:4, display:'flex', alignItems:'center', gap:3 }}><AlertCircle size={10} />{confirmError}</p>}
+              </div>
+            </div>
+
+            {/* Password strength — students only */}
+            {role === 'student' && password && pwStrength && (
+              <div style={{ background:'rgba(129,140,248,.04)', border:'1px solid rgba(129,140,248,.1)', borderRadius:11, padding:'10px 12px' }}>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'5px 10px', marginBottom:8 }}>
+                  {[
+                    { label:'8+ chars',  ok: pwStrength.checks.length },
+                    { label:'Number',    ok: pwStrength.checks.number },
+                    { label:'Symbol',    ok: pwStrength.checks.symbol },
+                    { label:'Uppercase', ok: pwStrength.checks.uppercase },
+                  ].map(r => (
+                    <div key={r.label} style={{ display:'flex', alignItems:'center', gap:5 }}>
+                      <div style={{ width:12, height:12, borderRadius:'50%', background: r.ok ? 'rgba(74,222,128,.2)' : 'rgba(255,255,255,.05)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                        {r.ok
+                          ? <svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="M2 5L4 7L8 3" stroke="#4ade80" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                          : <div style={{ width:3, height:3, borderRadius:'50%', background:'rgba(148,163,184,.3)' }} />}
                       </div>
-                    </button>
-                  )}
+                      <span style={{ fontSize:11, color: r.ok ? '#4ade80' : 'rgba(148,163,184,.5)' }}>{r.label}</span>
+                    </div>
+                  ))}
                 </div>
-
-                {/* Sign In Link */}
-                <div className="text-center">
-                  <span className="text-[10px] md:text-xs text-gray-400">
-                    Already have an account?{' '}
-                    <a href="/signin" className="text-cyan-400 hover:text-purple-400 font-medium transition-colors">
-                      Sign in
-                    </a>
-                  </span>
-                </div>
-
-                {/* Terms Links */}
-                <div className="flex justify-center gap-3 md:gap-4 pt-1 md:pt-2">
-                  <a href="/terms" className="text-[8px] md:text-[9px] text-gray-500 hover:text-cyan-400 transition-colors flex items-center gap-1">
-                    <FileText size={8} />
-                    Terms
-                  </a>
-                  <span className="text-gray-600 text-[8px] md:text-[9px]">•</span>
-                  <a href="/privacy" className="text-[8px] md:text-[9px] text-gray-500 hover:text-purple-400 transition-colors flex items-center gap-1">
-                    <Shield size={8} />
-                    Privacy
-                  </a>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <div style={{ flex:1, height:3, borderRadius:99, background:'rgba(255,255,255,.06)', overflow:'hidden' }}>
+                    <div style={{ height:'100%', width:`${pwStrength.score * 25}%`, background:pwStrength.color, borderRadius:99, transition:'width .4s, background .4s' }} />
+                  </div>
+                  <span style={{ fontSize:11, fontWeight:600, color:pwStrength.color, minWidth:40, textAlign:'right' }}>{pwStrength.strength}</span>
                 </div>
               </div>
+            )}
+
+            {/* Error / Success */}
+            {error && (
+              <div className="su-shake" style={{ display:'flex', alignItems:'center', gap:8, background:'rgba(239,68,68,.1)', border:'1px solid rgba(239,68,68,.25)', borderRadius:10, padding:'10px 14px' }}>
+                <AlertCircle size={14} color="#f87171" style={{ flexShrink:0 }} />
+                <span style={{ color:'#f87171', fontSize:13 }}>{error}</span>
+              </div>
+            )}
+            {success && (
+              <div style={{ display:'flex', alignItems:'center', gap:8, background:'rgba(34,197,94,.1)', border:'1px solid rgba(34,197,94,.25)', borderRadius:10, padding:'10px 14px' }}>
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" style={{ flexShrink:0 }}><circle cx="10" cy="10" r="8" stroke="#4ade80" strokeWidth="2"/><path d="M6 10L9 13L14 7" stroke="#4ade80" strokeWidth="2" strokeLinecap="round"/></svg>
+                <span style={{ color:'#4ade80', fontSize:13 }}>{success}</span>
+              </div>
+            )}
+
+            {/* Submit */}
+            <button type="submit" disabled={isLoading} className="su-btn" style={{ marginTop:4 }}>
+              {isLoading
+                ? <><Loader2 size={16} style={{ animation:'spin 1s linear infinite' }} />Creating account…</>
+                : <><Sparkles size={15} />Create Account</>}
+            </button>
+          </form>
+
+          {/* Social + footer */}
+          <div style={{ marginTop:20 }}>
+
+            <div style={{ textAlign:'center', marginBottom:14 }}>
+              <p style={{ color:'rgba(148,163,184,.5)', fontSize:13 }}>
+                Already have an account?{' '}
+                <a href="/signin" style={{ color:'#818cf8', fontWeight:600, textDecoration:'none' }}
+                  onMouseEnter={e => (e.currentTarget.style.color='#a5b4fc')} onMouseLeave={e => (e.currentTarget.style.color='#818cf8')}>
+                  Sign In
+                </a>
+              </p>
+            </div>
+
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:16 }}>
+              <a href="/privacy" style={{ fontSize:11, color:'rgba(148,163,184,.35)', textDecoration:'none', display:'flex', alignItems:'center', gap:4 }}
+                onMouseEnter={e => (e.currentTarget.style.color='rgba(165,180,252,.6)')} onMouseLeave={e => (e.currentTarget.style.color='rgba(148,163,184,.35)')}>
+                <FileText size={10} />Privacy
+              </a>
+              <span style={{ color:'rgba(148,163,184,.2)', fontSize:11 }}>·</span>
+              <a href="/terms" style={{ fontSize:11, color:'rgba(148,163,184,.35)', textDecoration:'none', display:'flex', alignItems:'center', gap:4 }}
+                onMouseEnter={e => (e.currentTarget.style.color='rgba(165,180,252,.6)')} onMouseLeave={e => (e.currentTarget.style.color='rgba(148,163,184,.35)')}>
+                <Shield size={10} />Terms
+              </a>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Right Panel - Professional Image */}
-      <div className="hidden md:flex w-1/2 min-h-screen items-center justify-center relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 via-purple-500/5 to-indigo-500/5" />
-        <ProfessionalVisual />
-      </div>
-
-      {/* Mobile Visual - Optimized for Redmi Note 13 */}
-      <div className="md:hidden w-full px-3 pb-4">
-        <div className="relative h-24 overflow-hidden rounded-xl">
-          <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-indigo-500/10" />
-          <img 
-            src="https://images.unsplash.com/photo-1555854877-bab0e564b8d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
-            alt="Modern student housing"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-          <div className="absolute bottom-2 left-2 right-2">
-            <h3 className="text-white text-xs font-bold">Find Your Perfect Roommate</h3>
-          </div>
-        </div>
-      </div>
-
-      {/* Global Animations */}
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-        }
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-5px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes shake {
-          0%, 100% { transform: translateX(0); }
-          10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
-          20%, 40%, 60%, 80% { transform: translateX(2px); }
-        }
-        .animate-float {
-          animation: float 6s ease-in-out infinite;
-        }
-        .animate-slideDown {
-          animation: slideDown 0.3s ease-out;
-        }
-        .animate-shake {
-          animation: shake 0.5s ease-in-out;
-        }
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        /* Redmi Note 13 specific optimizations */
-        @media (max-width: 400px) {
-          input, button {
-            min-height: 44px;
-          }
-          .text-xs {
-            font-size: 11px;
-          }
-          .gap-1 {
-            gap: 0.25rem;
-          }
-        }
-      `}</style>
     </div>
   );
 }

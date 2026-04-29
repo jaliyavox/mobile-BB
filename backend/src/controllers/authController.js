@@ -10,61 +10,54 @@ const jwt = require('jsonwebtoken');
 exports.signup = async (req, res) => {
   try {
 
-    // Only accept the fields present in the new UI
-    const { email, password, role, fullName, phoneNumber } = req.body;
+    const {
+      email, password, role,
+      firstName, lastName, mobileNumber, gender,
+      // student-only
+      birthday, academicYear,
+      // owner-only
+      nic, occupation,
+    } = req.body;
 
-    // Validate required fields
     if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and password are required',
-      });
+      return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
-    // Validate email format based on role
     if (role === 'student') {
       if (!email.endsWith('@sliit.lk') && !email.endsWith('@my.sliit.lk')) {
-        return res.status(400).json({
-          success: false,
-          message: 'Students must use @sliit.lk or @my.sliit.lk email',
-        });
+        return res.status(400).json({ success: false, message: 'Students must use @sliit.lk or @my.sliit.lk email' });
       }
     } else if (role === 'owner') {
       if (email.endsWith('@sliit.lk') || email.endsWith('@my.sliit.lk')) {
-        return res.status(400).json({
-          success: false,
-          message: 'Property owners must use a business or personal email',
-        });
-      }
-      // Validate owner-specific required fields
-      if (!fullName || !phoneNumber) {
-        return res.status(400).json({
-          success: false,
-          message: 'Full name and phone number are required for property owners',
-        });
+        return res.status(400).json({ success: false, message: 'Property owners must use a business or personal email' });
       }
     }
 
-    // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: 'An account with this email already exists',
-      });
+      return res.status(409).json({ success: false, message: 'An account with this email already exists' });
     }
 
-
-    // Owners are auto-verified; students must confirm email
     const isOwner = role === 'owner';
 
-    // Only include relevant fields
     const userData = {
       email,
       password,
       role: role || 'student',
       isVerified: isOwner,
-      ...(isOwner ? { fullName, phoneNumber } : {}),
+      firstName:    firstName    || '',
+      lastName:     lastName     || '',
+      mobileNumber: mobileNumber || '',
+      gender:       gender       || '',
+      ...(isOwner ? {
+        fullName: [firstName, lastName].filter(Boolean).join(' '),
+        phoneNumber: mobileNumber || '',
+        nic:        nic        || '',
+        occupation: occupation || '',
+      } : {
+        birthday:     birthday     || '',
+        academicYear: academicYear != null ? String(academicYear) : '',
+      }),
     };
 
     const user = new User(userData);

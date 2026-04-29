@@ -6,7 +6,8 @@ const SignInPage = lazy(() => import('./components/SignInPage'));
 const SignUpPage = lazy(() => import('./components/SignUpPage'));
 const ProfileSetup = lazy(() => import('./components/ProfileSetup'));
 const SearchPage = lazy(() => import('./components/SearchPage'));
-const VerifyEmailPage = lazy(() => import('./components/VerifyEmailPage'));
+const VerifyEmailPage    = lazy(() => import('./components/VerifyEmailPage'));
+const EmailConfirmedPage = lazy(() => import('./components/EmailConfirmedPage'));
 
 const MobileLayout = lazy(() => import('./components/mobile/MobileLayout'));
 const MobileLogin = lazy(() =>
@@ -71,6 +72,8 @@ const BookingManagementSystem = lazy(() => import('./components/booking/BookingM
 const StudentBookingDashboard = lazy(() => import('./components/booking/StudentBookingDashboard'));
 const UserProfileDashboard = lazy(() => import('./components/UserProfileDashboard'));
 
+const PrivacyPage = lazy(() => import('./components/PrivacyPage'));
+const TermsPage = lazy(() => import('./components/TermsPage'));
 const ListingDetailPage = lazy(() => import('./components/ListingDetailPage'));
 const BoardingDetail = lazy(() => import('./components/BoardingDetail'));
 const GroupBooking = lazy(() => import('./components/GroupBooking'));
@@ -102,6 +105,9 @@ export default function App() {
         <Route path="/listing/:id" element={<ListingDetailPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
+        <Route path="/email-confirmed" element={<EmailConfirmedPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         
         {/* Mobile Routes */}
         <Route path="/mobile" element={<MobileLayout />}>

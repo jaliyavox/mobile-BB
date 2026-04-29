@@ -23,27 +23,21 @@ const userSchema = new mongoose.Schema(
       default: 'student',
     },
     
+    // Shared profile fields
+    firstName:    { type: String, default: '' },
+    lastName:     { type: String, default: '' },
+    mobileNumber: { type: String, default: '' },
+    gender:       { type: String, default: '' },
+
     // Student-specific fields
-    firstName: { type: String, default: '' },
-    lastName:  { type: String, default: '' },
-    studentId: { type: String, default: '' },
-    nic:       { type: String, default: '' },
-    birthday:  { type: String, default: '' },
+    studentId:    { type: String, default: '' },
+    birthday:     { type: String, default: '' },
     academicYear: { type: String, default: '' },
 
     // Owner-specific fields
-    fullName: {
-      type: String,
-      required: function() {
-        return this.role === 'owner';
-      },
-    },
-    phoneNumber: {
-      type: String,
-      required: function() {
-        return this.role === 'owner';
-      },
-    },
+    nic:      { type: String, default: '' },
+    fullName: { type: String, default: '' },
+    phoneNumber: { type: String, default: '' },
     address: {
       type: String,
       default: '',

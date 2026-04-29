@@ -942,7 +942,7 @@ export const SupportTickets = () => {
     setError('');
     try {
       const res = await api.getTickets(filter);
-      setTickets(res.data.tickets);
+      setTickets(res?.data?.tickets ?? []);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -959,7 +959,7 @@ export const SupportTickets = () => {
     setSending(true);
     try {
       const res = await api.replyToTicket(selected, reply.trim());
-      setTickets(prev => prev.map(t => t._id === selected ? res.data : t));
+      if (res?.data) setTickets(prev => prev.map(t => t._id === selected ? res.data : t));
       setReply('');
     } catch (err: any) {
       setError(err.message);
@@ -971,7 +971,18 @@ export const SupportTickets = () => {
   const resolve = async (id: string) => {
     try {
       const res = await api.updateTicketStatus(id, 'resolved');
-      setTickets(prev => prev.map(t => t._id === id ? res.data : t));
+      if (res?.data) setTickets(prev => prev.map(t => t._id === id ? res.data : t));
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const deleteTicket = async (id: string) => {
+    if (!window.confirm('Delete this ticket permanently? This cannot be undone.')) return;
+    try {
+      await api.deleteTicket(id);
+      setTickets(prev => prev.filter(t => t._id !== id));
+      if (selected === id) setSelected(null);
     } catch (err: any) {
       setError(err.message);
     }
@@ -1017,7 +1028,7 @@ export const SupportTickets = () => {
               <div className="bg-[var(--bb-card)] rounded-2xl border border-[var(--bb-border)] p-8 text-center text-sm text-slate-500">No tickets found</div>
             )}
             {tickets.map(t => {
-              const userName = api.displayName(t.userId);
+              const userName = t.userId ? api.displayName(t.userId) : 'Deleted User';
               return (
                 <button key={t._id} onClick={() => setSelected(t._id)}
                   className={`w-full text-left bg-[var(--bb-card)] border rounded-2xl p-4 transition-all hover:shadow-sm ${selected === t._id ? 'border-[#818cf8] ring-1 ring-[rgba(129,140,248,0.2)] shadow-sm' : 'border-[var(--bb-border)]'}`}>
@@ -1027,7 +1038,17 @@ export const SupportTickets = () => {
                   <p className="text-xs text-slate-500 mt-1">{userName} · {t.category}</p>
                   <div className="flex items-center justify-between mt-2">
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusStyle[t.status]}`}>{api.statusLabel[t.status]}</span>
-                    <span className="text-[10px] text-slate-500">{api.formatDate(t.createdAt)}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-slate-500">{api.formatDate(t.createdAt)}</span>
+                      {(t.status === 'resolved' || t.status === 'closed') && (
+                        <button
+                          onClick={e => { e.stopPropagation(); deleteTicket(t._id); }}
+                          className="p-0.5 rounded hover:bg-red-900/30 text-slate-500 hover:text-red-400 transition-colors"
+                          title="Delete ticket">
+                          <Trash2 size={11} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </button>
               );
@@ -1040,13 +1061,19 @@ export const SupportTickets = () => {
                 <div className="px-5 py-4 border-b border-[var(--bb-border)] flex items-start justify-between">
                   <div>
                     <p className="font-semibold text-white">{detail.subject}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{api.displayName(detail.userId)} · {detail.userId?.email ?? '—'}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{detail.userId ? api.displayName(detail.userId) : 'Deleted User'} · {detail.userId?.email ?? '—'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {detail.status !== 'resolved' && detail.status !== 'closed' && (
                       <button onClick={() => resolve(detail._id)}
                         className="flex items-center gap-1 text-xs text-green-400 bg-green-900/30 border border-green-900/30 px-3 py-1.5 rounded-lg font-semibold hover:bg-green-900/50 transition-colors">
                         <Check size={12} />Resolve
+                      </button>
+                    )}
+                    {(detail.status === 'resolved' || detail.status === 'closed') && (
+                      <button onClick={() => deleteTicket(detail._id)}
+                        className="flex items-center gap-1 text-xs text-red-400 bg-red-900/30 border border-red-900/30 px-3 py-1.5 rounded-lg font-semibold hover:bg-red-900/50 transition-colors">
+                        <Trash2 size={12} />Delete
                       </button>
                     )}
                     <button onClick={() => setSelected(null)} className="p-1.5 hover:bg-[rgba(129,140,248,0.1)] rounded-lg text-slate-400"><X size={15} /></button>
@@ -1061,7 +1088,7 @@ export const SupportTickets = () => {
                       <div className={`max-w-xs px-3.5 py-2.5 rounded-2xl text-sm ${m.sender === 'admin' ? 'bg-gradient-to-r from-[#818cf8] to-[#22d3ee] text-white rounded-br-sm' : 'bg-[var(--bb-elevated)] text-slate-200 rounded-bl-sm'}`}>
                         <p>{m.content}</p>
                         <p className={`text-[10px] mt-1 ${m.sender === 'admin' ? 'text-indigo-200' : 'text-slate-500'}`}>
-                          {m.sender === 'admin' ? 'You' : api.displayName(detail.userId)} · {api.formatDate(m.createdAt)}
+                          {m.sender === 'admin' ? 'You' : (detail.userId ? api.displayName(detail.userId) : 'Deleted User')} · {api.formatDate(m.createdAt)}
                         </p>
                       </div>
                     </div>
@@ -1107,7 +1134,7 @@ export const FeedbackManagement = () => {
     try {
       const isFlagged = filterTab === 'Flagged' ? true : undefined;
       const res = await api.getReviews(isFlagged);
-      setReviews(res.data.reviews);
+      setReviews(res?.data?.reviews ?? []);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -1138,7 +1165,8 @@ export const FeedbackManagement = () => {
 
   const filtered = reviews.filter(r => {
     const matchRating = !['5','4','3','2','1'].includes(filterTab) || r.rating === parseInt(filterTab);
-    const matchSearch = !search || api.displayName(r.userId).toLowerCase().includes(search.toLowerCase()) || r.comment.toLowerCase().includes(search.toLowerCase());
+    const name = r.userId ? api.displayName(r.userId) : '';
+    const matchSearch = !search || name.toLowerCase().includes(search.toLowerCase()) || (r.comment ?? '').toLowerCase().includes(search.toLowerCase());
     return matchRating && matchSearch;
   });
 
@@ -1195,7 +1223,7 @@ export const FeedbackManagement = () => {
             <div className="bg-[var(--bb-card)] rounded-2xl border border-[var(--bb-border)] p-10 text-center text-sm text-slate-500">No reviews found</div>
           )}
           {filtered.map(fb => {
-            const name = api.displayName(fb.userId);
+            const name = fb.userId ? api.displayName(fb.userId) : 'Deleted User';
             return (
               <div key={fb._id} className={`bg-[var(--bb-card)] rounded-2xl border shadow-sm p-5 ${fb.isFlagged ? 'border-red-900/40 bg-red-900/5' : 'border-[var(--bb-border)]'}`}>
                 <div className="flex items-start justify-between gap-3">

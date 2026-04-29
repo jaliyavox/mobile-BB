@@ -103,6 +103,28 @@ exports.replyToTicket = async (req, res) => {
 };
 
 /**
+ * DELETE /api/admin/tickets/:id
+ * Only allows deleting resolved or closed tickets
+ */
+exports.deleteTicket = async (req, res) => {
+  try {
+    const ticket = await SupportTicket.findById(req.params.id);
+
+    if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found' });
+
+    if (ticket.status !== 'resolved' && ticket.status !== 'closed') {
+      return res.status(400).json({ success: false, message: 'Only resolved or closed tickets can be deleted' });
+    }
+
+    await SupportTicket.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({ success: true, message: 'Ticket deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Failed to delete ticket', error: err.message });
+  }
+};
+
+/**
  * GET /api/admin/tickets/stats
  */
 exports.getTicketStats = async (req, res) => {

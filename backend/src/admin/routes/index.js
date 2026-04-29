@@ -40,6 +40,7 @@ router.get('/tickets', ticketController.getAllTickets);
 router.get('/tickets/:id', ticketController.getTicketById);
 router.patch('/tickets/:id/status', ticketController.updateStatus);
 router.post('/tickets/:id/reply', ticketController.replyToTicket);
+router.delete('/tickets/:id', ticketController.deleteTicket);
 
 // ── Reviews / Feedback ────────────────────────────────────────
 router.get('/reviews/stats', reviewController.getReviewStats);

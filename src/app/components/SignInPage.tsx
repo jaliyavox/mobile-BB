@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Lock, Mail, ShieldCheck, UserCheck, ArrowLeft, Eye, EyeOff,
   AlertCircle, Loader2, HelpCircle, FileText, Shield,
@@ -77,6 +77,16 @@ export default function SignIn() {
   });
   
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const prefillEmail = useMemo(
+    () => new URLSearchParams(location.search).get('email') ?? '',
+    [location.search]
+  );
+
+  useEffect(() => {
+    if (prefillEmail) setEmail(prefillEmail);
+  }, [prefillEmail]);
 
   // Handle window resize for responsive adjustments
   useEffect(() => {
@@ -261,7 +271,7 @@ export default function SignIn() {
           <span style={{ background:'linear-gradient(135deg,#818cf8,#22d3ee)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent' }}>is one sign-in away</span>
         </h2>
         <p style={{ color:'rgba(148,163,184,.6)', fontSize:15, lineHeight:1.65, marginBottom:44, maxWidth:360 }}>
-          Find verified boarding rooms near SLIIT, connect with roommates, and manage your stay — all in one place.
+          Find verified boarding rooms near SLIIT, connect with roommates, and manage your stay - all in one place.
         </p>
 
         <div style={{ display:'flex', flexDirection:'column', gap:6 }}>

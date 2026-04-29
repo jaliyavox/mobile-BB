@@ -111,6 +111,10 @@ import {
   FaHistory, FaBookmark, FaSave, FaTrash, FaFolder, FaRobot,
   FaChevronDown, FaChevronUp, FaEdit, FaPlus, FaEye, FaBell, FaSignOutAlt
 } from 'react-icons/fa';
+import {
+  BiBell, BiLogOut, BiSearchAlt, BiHome, BiMap, BiGroup,
+  BiGridAlt, BiListUl, BiMessageSquareDetail,
+} from 'react-icons/bi';
 import { BiCurrentLocation, BiWifi, BiWind, BiRestaurant, BiShower, BiCar, BiShield, BiDumbbell, BiLoaderCircle } from 'react-icons/bi';
 import { RiUserSharedLine } from 'react-icons/ri';
 // Mini Card for side panels
@@ -1608,7 +1612,17 @@ const roomImages = [
 
 const API_BASE_URL = BACKEND_URL;
 
-
+const FIND_PARTICLES = Array.from({ length: 22 }, (_, i) => ({
+  id: i,
+  left: `${(i * 4.5 + 1.5) % 97}%`,
+  size: 2 + (i % 3),
+  duration: 7 + (i % 7),
+  delay: (i * 0.5) % 6,
+  color:
+    i % 3 === 0 ? 'rgba(34,211,238,0.4)' :
+    i % 3 === 1 ? 'rgba(129,140,248,0.4)' :
+                  'rgba(168,85,247,0.3)',
+}));
 
 // Ranked Result Card Component
 const RankedResultCard: React.FC<{ room: any; onOpen: (id: number) => void }> = ({ room, onOpen }) => {
@@ -1621,7 +1635,7 @@ const RankedResultCard: React.FC<{ room: any; onOpen: (id: number) => void }> = 
   return (
     <div
       onClick={() => onOpen(room.id)}
-      className="relative bg-gradient-to-br from-[#181f36]/80 to-[#232b47]/80 backdrop-blur-sm rounded-xl p-4 mb-3 border border-white/10 hover:border-cyan-400/50 hover:bg-gradient-to-br hover:from-[#181f36] hover:to-[#232b47] transition-all duration-300 cursor-pointer hover:shadow-lg hover:shadow-cyan-500/20 group"
+      className="relative bg-white/3 backdrop-blur-sm rounded-xl p-4 mb-3 border border-white/8 hover:border-cyan-500/30 hover:bg-white/5 transition-all duration-300 cursor-pointer hover:shadow-lg hover:shadow-cyan-500/10 group"
     >
       <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/5 border border-white/10 group-hover:bg-cyan-500/20 group-hover:border-cyan-500/40 flex items-center justify-center transition-all">
         <FaArrowLeft className="rotate-180 text-[10px] text-gray-500 group-hover:text-cyan-400 transition-colors" />
@@ -1795,9 +1809,9 @@ const ListingCard: React.FC<ListingCardProps> = ({
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
         className={`
-          relative bg-gradient-to-br from-[#181f36] to-[#0f172a] rounded-3xl shadow-2xl overflow-hidden
-          border border-white/10 cursor-grab active:cursor-grabbing
-          transition-all duration-300 hover:shadow-cyan-500/10
+          relative bg-white/3 backdrop-blur-sm rounded-3xl shadow-2xl overflow-hidden
+          border border-white/8 cursor-grab active:cursor-grabbing
+          transition-all duration-300 hover:border-cyan-500/20 hover:shadow-cyan-500/10
           ${direction === 'left' ? 'animate-swipe-left' : ''}
           ${direction === 'right' ? 'animate-swipe-right' : ''}
           ${isDragging ? 'shadow-2xl scale-[1.02]' : ''}
@@ -1891,7 +1905,7 @@ const ListingCard: React.FC<ListingCardProps> = ({
   }
 
   return (
-    <div className="bg-gradient-to-br from-[#181f36] to-[#0f172a] rounded-xl overflow-hidden border border-white/10 hover:shadow-cyan-500/10 transition-all hover:scale-[1.02]">
+    <div className="bg-white/3 backdrop-blur-sm rounded-xl overflow-hidden border border-white/8 hover:border-cyan-500/20 hover:shadow-cyan-500/10 transition-all hover:scale-[1.01]">
       <div className="relative h-40 overflow-hidden">
         <img 
           src={listing.images[0]} 
@@ -2089,75 +2103,50 @@ const FiltersPanel: React.FC<{
   const availabilityOptions = ['All', 'Available', 'Occupied'];
 
   return (
-    <div className="bg-gradient-to-br from-[#181f36] to-[#0f172a] backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-cyan-500/30 shadow-2xl shadow-cyan-500/10">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <FaFilter className="text-cyan-400 text-lg sm:text-xl flex-shrink-0" />
-          <h3 className="text-lg sm:text-xl font-bold text-white">Real-Time Filters</h3>
+    <div className="space-y-4">
+      {/* Price */}
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-xs text-gray-400 font-medium">Price / month</label>
+          <span className="text-xs text-cyan-400 font-semibold">Rs. {priceMax.toLocaleString()}</span>
         </div>
-        <button
-          onClick={onReset}
-          className="px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-lg text-xs sm:text-sm font-medium hover:shadow-lg transition-all flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
-        >
-          <FaTimes className="text-xs sm:text-sm" />
-          <span>Reset All</span>
-        </button>
+        <input
+          type="range" min="3000" max="50000" step="500"
+          value={priceMax} onChange={(e) => setPriceMax(Number(e.target.value))}
+          className="w-full h-1.5 bg-white/10 rounded-lg appearance-none cursor-pointer accent-cyan-500"
+        />
+        <div className="flex justify-between text-[10px] text-gray-600 mt-1">
+          <span>Rs. 3k</span><span>Rs. 50k</span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6 mb-6 sm:mb-8">
-        <div className="lg:col-span-1 md:col-span-2">
-          <label className="text-xs sm:text-sm text-cyan-300 mb-2 sm:mb-3 block font-semibold">Price Range (Rs./Month)</label>
-          <div className="space-y-2">
-            <input
-              type="range"
-              min="3000"
-              max="50000"
-              step="500"
-              value={priceMax}
-              onChange={(e) => setPriceMax(Number(e.target.value))}
-              className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-            />
-            <div className="flex justify-between text-xs text-gray-400">
-              <span className="hidden sm:inline">Rs. 3,000</span>
-              <span className="sm:hidden text-[10px]">3k</span>
-              <span className="text-cyan-400 font-bold text-center text-xs sm:text-sm">Rs. {priceMax.toLocaleString()}</span>
-              <span className="hidden sm:inline">Rs. 50,000</span>
-              <span className="sm:hidden text-[10px]">50k</span>
-            </div>
-          </div>
+      {/* Distance */}
+      <div>
+        <label className="text-xs text-gray-400 font-medium block mb-2">Distance from campus</label>
+        <div className="flex flex-wrap gap-1">
+          {distanceOptions.map((option) => (
+            <button key={option.value} onClick={() => setDist(option.value)}
+              className={`px-2.5 py-1 rounded-lg text-xs transition-all ${
+                dist === option.value
+                  ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300'
+                  : 'bg-white/5 border border-white/8 text-gray-400 hover:text-white'
+              }`}
+            >{option.label}</button>
+          ))}
         </div>
+      </div>
 
-        <div className="md:col-span-2 lg:col-span-2">
-          <label className="text-xs sm:text-sm text-cyan-300 mb-2 sm:mb-3 block font-semibold">Max Distance from Campus</label>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {distanceOptions.map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setDist(option.value)}
-                className={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                  dist === option.value
-                    ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/50'
-                    : 'bg-white/10 text-gray-300 hover:bg-white/20 border border-white/10'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="md:col-span-2 lg:col-span-2">
-          <label className="text-xs sm:text-sm text-cyan-300 mb-2 sm:mb-3 block font-semibold">Room Type</label>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
-            {roomTypeOptions.map((type) => (
-              <button
-                key={type}
-                onClick={() => setRoom(type.toLowerCase())}
-                className={`px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all ${
-                  (type === 'All' && room === 'any') || room === type.toLowerCase()
-                    ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/50'
-                    : 'bg-white/10 text-gray-300 hover:bg-white/20 border border-white/10'
-                }`}
+      {/* Room type */}
+      <div>
+        <label className="text-xs text-gray-400 font-medium block mb-2">Room type</label>
+        <div className="flex flex-wrap gap-1">
+          {roomTypeOptions.map((type) => (
+            <button key={type} onClick={() => setRoom(type.toLowerCase())}
+              className={`px-2.5 py-1 rounded-lg text-xs transition-all ${
+                (type === 'All' && room === 'any') || room === type.toLowerCase()
+                  ? 'bg-purple-500/20 border border-purple-500/30 text-purple-300'
+                  : 'bg-white/5 border border-white/8 text-gray-400 hover:text-white'
+              }`}
               >
                 {type}
               </button>
@@ -3352,41 +3341,71 @@ function SearchPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#0a1124] via-[#131d3a] to-[#0b132b]">
-      <div className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 md:py-8">
+    <div className="relative min-h-screen flex flex-col bg-gradient-to-br from-[#0a1124] via-[#131d3a] to-[#0b132b] overflow-x-hidden">
+      {/* ── Keyframes ── */}
+      <style>{`
+        @keyframes spFloat {
+          0%, 100% { transform: translateY(0); opacity: 0; }
+          10%       { opacity: 1; }
+          90%       { opacity: 0.5; }
+          100%      { transform: translateY(-88vh); }
+        }
+      `}</style>
+
+      {/* ── Floating particles ── */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        {FIND_PARTICLES.map(p => (
+          <div
+            key={p.id}
+            className="absolute rounded-full"
+            style={{
+              left: p.left, bottom: '-4px',
+              width: `${p.size}px`, height: `${p.size}px`,
+              background: p.color,
+              animation: `spFloat ${p.duration}s ${p.delay}s linear infinite`,
+            }}
+          />
+        ))}
+        <div className="absolute top-1/3 -left-40 w-96 h-96 rounded-full bg-cyan-500/5 blur-3xl" />
+        <div className="absolute bottom-1/3 -right-40 w-96 h-96 rounded-full bg-purple-500/5 blur-3xl" />
+      </div>
+
+      <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 py-6 md:py-8">
         {/* Header */}
         <div className="flex flex-col items-center w-full mb-6">
-          <div className="w-full mb-4 md:max-w-5xl md:mx-auto rounded-2xl border border-white/10 bg-[#0f172a]/70 backdrop-blur-xl shadow-2xl px-3 py-3 md:px-5">
+          <div className="w-full mb-4 md:max-w-5xl md:mx-auto rounded-2xl border border-white/8 bg-white/3 backdrop-blur-xl shadow-2xl px-3 py-3 md:px-5">
             <div className="flex items-center justify-between gap-3">
               {/* Logo */}
               <button
                 onClick={() => navigate('/')}
                 className="flex items-center gap-2 flex-shrink-0"
               >
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
                   <span className="text-white font-bold text-xs">BB</span>
                 </div>
                 <div className="hidden sm:block text-left">
                   <h1 className="text-base font-bold bg-gradient-to-r from-cyan-300 via-blue-300 to-purple-300 bg-clip-text text-transparent leading-tight">
                     BoardingBook
                   </h1>
-                  <p className="text-[10px] text-cyan-100/60">Find your room</p>
+                  <p className="text-[10px] text-gray-500">Find your room</p>
                 </div>
               </button>
 
-              {/* Center nav — only show if logged in as student */}
+              {/* Center nav */}
               {currentUserId && (
-                <div className="hidden md:flex items-center gap-2">
+                <div className="hidden md:flex items-center gap-1.5">
                   <button
                     onClick={() => navigate('/student/dashboard')}
-                    className="px-4 py-2 text-sm rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white transition"
+                    className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl border border-white/8 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
                   >
-                    My Dashboard
+                    <BiHome size={15} className="text-cyan-400" />
+                    Dashboard
                   </button>
                   <button
                     onClick={() => navigate('/chat')}
-                    className="px-4 py-2 text-sm rounded-xl border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white transition"
+                    className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-xl border border-white/8 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
                   >
+                    <BiMessageSquareDetail size={15} className="text-purple-400" />
                     Messages
                   </button>
                 </div>
@@ -3397,9 +3416,9 @@ function SearchPage() {
                   <button
                     ref={notificationButtonRef}
                     onClick={() => setShowNotifications(!showNotifications)}
-                    className="p-2 bg-white/10 rounded-lg hover:bg-white/20 transition-colors relative"
+                    className="p-2 bg-white/5 border border-white/8 rounded-xl hover:bg-white/10 transition-colors relative"
                   >
-                    <FaBell className="text-white text-lg" />
+                    <BiBell className="text-gray-300 text-lg" />
                     {unreadNotificationCount > 0 && (
                       <span className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-red-500 to-pink-500 rounded-full text-white text-xs flex items-center justify-center font-bold shadow-lg">
                         {unreadNotificationCount}
@@ -3518,18 +3537,18 @@ function SearchPage() {
 
                 <button
                   onClick={() => navigate('/student/dashboard', { state: { tab: 'profile' } })}
-                  className="flex items-center gap-2 px-2 md:px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
+                  className="flex items-center gap-2 px-2 md:px-3 py-2 rounded-xl border border-white/8 bg-white/5 hover:bg-white/10 transition-all"
                   title="Open profile settings"
                 >
-                  <img src={currentUserImage || 'https://randomuser.me/api/portraits/lego/1.jpg'} alt="User" className="w-7 h-7 rounded-full object-cover border border-cyan-400/40" />
-                  <span className="hidden md:inline text-xs text-cyan-100 max-w-[180px] truncate">{currentUserName || currentUserEmail}</span>
+                  <img src={currentUserImage || 'https://randomuser.me/api/portraits/lego/1.jpg'} alt="User" className="w-7 h-7 rounded-full object-cover border border-cyan-400/30" />
+                  <span className="hidden md:inline text-xs text-gray-300 max-w-[180px] truncate">{currentUserName || currentUserEmail}</span>
                 </button>
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-2 px-2 md:px-3 py-2 rounded-xl border border-red-400/30 bg-red-500/10 hover:bg-red-500/20 transition text-red-200"
+                  className="flex items-center gap-1.5 px-2 md:px-3 py-2 rounded-xl border border-red-500/20 bg-red-500/8 hover:bg-red-500/15 transition-all text-red-400"
                   title="Logout"
                 >
-                  <FaSignOutAlt className="text-xs" />
+                  <BiLogOut size={16} />
                   <span className="hidden md:inline text-xs">Logout</span>
                 </button>
               </div>
@@ -3538,41 +3557,40 @@ function SearchPage() {
           
           {/* Segmented Tab Switcher */}
           <div className="flex flex-col items-center w-full">
-            <div className="flex rounded-full bg-gradient-to-r from-[#181f36] to-[#0f172a] p-1 shadow-inner w-full max-w-md mb-2 border border-cyan-500/20 md:max-w-2xl">
-              <button
-                className={`flex-1 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${activeTab === 'rooms' ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg scale-105' : 'text-cyan-200 hover:bg-white/10'}`}
-                onClick={() => setActiveTab('rooms')}
-              >
-                Rooms
-              </button>
-              <button
-                className={`flex-1 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${activeTab === 'map' ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg scale-105' : 'text-cyan-200 hover:bg-white/10'}`}
-                onClick={() => setActiveTab('map')}
-              >
-                Map View
-              </button>
-              <button
-                className={`flex-1 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-150 ${activeTab === 'roommate' ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg scale-105' : 'text-cyan-200 hover:bg-white/10'}`}
-                onClick={() => setActiveTab('roommate')}
-              >
-                Matches
-              </button>
+            <div className="flex rounded-2xl bg-white/4 border border-white/8 p-1 w-full max-w-md mb-2 md:max-w-lg gap-1">
+              {([
+                { key: 'rooms',    label: 'Rooms',    icon: <BiSearchAlt size={15} /> },
+                { key: 'map',      label: 'Map',      icon: <BiMap size={15} /> },
+                { key: 'roommate', label: 'Matches',  icon: <BiGroup size={15} /> },
+              ] as const).map(({ key, label, icon }) => (
+                <button
+                  key={key}
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
+                    activeTab === key
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/20'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                  onClick={() => setActiveTab(key)}
+                >
+                  {icon}{label}
+                </button>
+              ))}
             </div>
             {activeTab === 'rooms' && (
-              <div className="flex justify-center gap-2 mt-2">
+              <div className="flex justify-center gap-1.5 mt-1.5">
                 <button
                   onClick={() => setViewMode('card')}
-                  className={`p-2 rounded-lg transition-colors ${viewMode === 'card' ? 'bg-cyan-500 text-white' : 'text-gray-400 hover:text-white'}`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all ${viewMode === 'card' ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300' : 'text-gray-500 hover:text-gray-300 border border-transparent'}`}
                   title="Swipe view"
                 >
-                  <FaThLarge />
+                  <BiGridAlt size={14} /> Card
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-2 rounded-lg transition-colors ${viewMode === 'grid' ? 'bg-cyan-500 text-white' : 'text-gray-400 hover:text-white'}`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all ${viewMode === 'grid' ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300' : 'text-gray-500 hover:text-gray-300 border border-transparent'}`}
                   title="Grid view"
                 >
-                  <FaList />
+                  <BiListUl size={14} /> Grid
                 </button>
               </div>
             )}
@@ -3580,103 +3598,128 @@ function SearchPage() {
         </div>
 
         {/* Tip */}
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <FaInfoCircle className="text-cyan-400" />
-          <span className="text-xs text-cyan-200 bg-cyan-900/60 px-3 py-1.5 rounded-full">
+        <div className="flex items-center justify-center gap-2 mb-5">
+          <span className="inline-flex items-center gap-2 text-xs text-gray-400 bg-white/4 border border-white/8 px-4 py-1.5 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse flex-shrink-0" />
             {activeTab === 'rooms'
-              ? (viewMode === 'card' 
-                  ? 'Drag cards left/right to pass or like. Click buttons to act.' 
+              ? (viewMode === 'card'
+                  ? 'Drag cards left/right to pass or like'
                   : 'Browse all listings in grid view')
               : activeTab === 'map'
-                ? 'View all rooms on a map (coming soon)'
-                : 'Find your ideal roommate!'}
+                ? 'Map view coming soon'
+                : 'Find your ideal roommate'}
           </span>
         </div>
 
-        {/* Search and Filters Section (only for Rooms tab) */}
-        {activeTab === 'rooms' && (
-          <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 md:p-6 mb-6 border border-white/10">
-            <div className="flex flex-col md:flex-row md:items-center gap-4">
-              <div className="relative flex-1">
-                <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search by location or keyword..."
-                  value={searchTerm}
-                  onChange={(e) => {
-                    setSearchTerm(e.target.value);
-                    setCurrentIndex(0);
-                  }}
-                  className="w-full bg-white/10 border border-white/20 rounded-xl py-3 pl-12 pr-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-                />
+        {/* Rooms tab: sidebar + content */}
+        {activeTab === 'rooms' ? (
+          <div className="flex gap-5 items-start">
+
+            {/* ── Filter Sidebar (desktop) ── */}
+            <aside className="hidden md:flex flex-col gap-3 w-64 flex-shrink-0 sticky top-4">
+
+              {/* Search */}
+              <div className="bg-white/3 border border-white/8 rounded-2xl p-4">
+                <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium mb-2">Search</p>
+                <div className="relative">
+                  <BiSearchAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={15} />
+                  <input
+                    type="text"
+                    placeholder="Location or keyword…"
+                    value={searchTerm}
+                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentIndex(0); }}
+                    className="w-full bg-white/5 border border-white/8 focus:border-cyan-500/40 rounded-xl py-2 pl-8 pr-3 text-sm text-white placeholder-gray-600 focus:outline-none transition-colors"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap gap-2 mt-4 mb-4">
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-purple-500 text-white text-sm font-medium shadow-lg hover:shadow-xl transition-all"
-              >
-                <FaFilter />
-                {showFilters ? 'Hide Filters' : 'Show Filters'}
-              </button>
-              
-              {filterChips.map((chip) => (
-                <button
-                  key={chip.id}
-                  onClick={() => toggleFilter(chip.id)}
-                  className={`
-                    flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all
-                    ${selectedFilters.includes(chip.id)
-                      ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg'
-                      : 'bg-white/10 text-gray-300 hover:bg-white/20'
-                    }
-                  `}
+              {/* Sort */}
+              <div className="bg-white/3 border border-white/8 rounded-2xl p-4">
+                <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium mb-2">Sort by</p>
+                <select
+                  value={sortMode}
+                  onChange={(e) => { setSortMode(e.target.value as any); setCurrentIndex(0); }}
+                  className="w-full bg-white/5 border border-white/8 focus:border-cyan-500/40 rounded-xl px-3 py-2 text-sm text-white focus:outline-none transition-colors"
                 >
-                  <span>{chip.icon}</span>
-                  <span>{chip.label}</span>
-                </button>
-              ))}
-            </div>
+                  <option value="discovery" className="bg-[#131d3a]">Discovery Picks</option>
+                  <option value="relevance" className="bg-[#131d3a]">Best Match</option>
+                  <option value="distance" className="bg-[#131d3a]">Nearest First</option>
+                  <option value="price-low" className="bg-[#131d3a]">Lowest Price</option>
+                  <option value="price-high" className="bg-[#131d3a]">Highest Price</option>
+                </select>
+              </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-xs text-gray-400">Sort results</span>
-              <select
-                value={sortMode}
-                onChange={(e) => {
-                  setSortMode(e.target.value as any);
-                  setCurrentIndex(0);
-                }}
-                className="bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
-              >
-                <option value="discovery" className="bg-[#131d3a]">Discovery Picks</option>
-                <option value="relevance" className="bg-[#131d3a]">Best Match</option>
-                <option value="distance" className="bg-[#131d3a]">Nearest First</option>
-                <option value="price-low" className="bg-[#131d3a]">Lowest Price</option>
-                <option value="price-high" className="bg-[#131d3a]">Highest Price</option>
-              </select>
-            </div>
+              {/* Quick tags */}
+              <div className="bg-white/3 border border-white/8 rounded-2xl p-4">
+                <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium mb-3">Quick Tags</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {filterChips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      onClick={() => toggleFilter(chip.id)}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                        selectedFilters.includes(chip.id)
+                          ? 'bg-cyan-500/20 border border-cyan-500/30 text-cyan-300'
+                          : 'bg-white/5 border border-white/8 text-gray-400 hover:text-white hover:border-white/20'
+                      }`}
+                    >
+                      <span>{chip.icon}</span>
+                      <span>{chip.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            {showFilters && (
-              <div className="mt-4">
+              {/* Full filter panel */}
+              <div className="bg-white/3 border border-white/8 rounded-2xl p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[10px] text-gray-500 uppercase tracking-wider font-medium">Filters</p>
+                  <button
+                    onClick={() => { setPriceMax(50000); setDist('any'); setRoom('any'); setAvail('all'); setFacs([]); }}
+                    className="text-[10px] text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    Reset all
+                  </button>
+                </div>
                 <FiltersPanel
                   filters={{ priceMax, dist, room, avail, facs }}
                   setters={{ setPriceMax, setDist, setRoom, setAvail, setFacs }}
-                  onReset={() => {
-                    setPriceMax(50000);
-                    setDist('any');
-                    setRoom('any');
-                    setAvail('all');
-                    setFacs([]);
-                  }}
+                  onReset={() => { setPriceMax(50000); setDist('any'); setRoom('any'); setAvail('all'); setFacs([]); }}
+                />
+              </div>
+            </aside>
+
+            {/* ── Mobile filter bar ── */}
+            <div className="md:hidden w-full mb-4 flex gap-2">
+              <div className="relative flex-1">
+                <BiSearchAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={15} />
+                <input
+                  type="text"
+                  placeholder="Search…"
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentIndex(0); }}
+                  className="w-full bg-white/5 border border-white/8 rounded-xl py-2.5 pl-8 pr-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-cyan-500/40 transition-colors"
+                />
+              </div>
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs border transition-all ${showFilters ? 'bg-cyan-500/20 border-cyan-500/30 text-cyan-300' : 'bg-white/5 border-white/8 text-gray-400'}`}
+              >
+                <FaFilter size={11} /> Filters
+              </button>
+            </div>
+            {showFilters && (
+              <div className="md:hidden w-full mb-4">
+                <FiltersPanel
+                  filters={{ priceMax, dist, room, avail, facs }}
+                  setters={{ setPriceMax, setDist, setRoom, setAvail, setFacs }}
+                  onReset={() => { setPriceMax(50000); setDist('any'); setRoom('any'); setAvail('all'); setFacs([]); }}
                 />
               </div>
             )}
-          </div>
-        )}
 
-        {/* Main Content */}
-        {activeTab === 'rooms' ? (
+            {/* ── Main content area ── */}
+            <div className="flex-1 min-w-0">
           <>
             {/* Desktop Views */}
             <div className="hidden md:block">
@@ -3991,6 +4034,8 @@ function SearchPage() {
               )}
             </div>
           </>
+            </div>{/* end main content area */}
+          </div>{/* end sidebar+content flex */}
         ) : activeTab === 'map' ? (
           <MapViewPlaceholder />
         ) : (
